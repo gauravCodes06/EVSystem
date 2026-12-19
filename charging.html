@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Charging | VoltFleet</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="file.html" aria-label="VoltFleet home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M17.9 3.8 7.2 17.1h7.1l-.5 11.1 11-14h-7.1l.2-10.4Z" fill="currentColor"/></svg></span><span>volt<span class="brand-light">fleet</span></span></a>
+      <div class="workspace-switcher"><span class="workspace-icon">N</span><span class="workspace-copy"><strong>Northstar Logistics</strong><small>Operations workspace</small></span><span class="chevron">⌄</span></div>
+      <p class="nav-label">WORKSPACE</p><nav class="nav-links">
+        <a class="nav-link" href="file.html"><span class="nav-icon">◫</span>Overview</a><a class="nav-link" href="fleet.html"><span class="nav-icon">▣</span>Fleet</a><a class="nav-link" href="deliveries.html"><span class="nav-icon">⇢</span>Delivery planning</a><a class="nav-link active" href="charging.html" aria-current="page"><span class="nav-icon">ϟ</span>Charging</a><a class="nav-link" href="analytics.html"><span class="nav-icon">▥</span>Analytics</a>
+      </nav><p class="nav-label nav-label-spaced">MANAGEMENT</p><nav class="nav-links">
+        <a class="nav-link" href="stations.html"><span class="nav-icon">⌖</span>Stations</a><a class="nav-link" href="maintenance.html"><span class="nav-icon">⚙</span>Maintenance</a><a class="nav-link" href="reports.html"><span class="nav-icon">▤</span>Reports</a>
+      </nav><div class="sidebar-bottom"><div class="help-card"><span class="help-mark">?</span><strong>Need a hand?</strong><p>Visit the operations guide for tips and answers.</p><a href="maintenance.html">Open help center <span>↗</span></a></div><a class="profile" href="fleet.html"><span class="avatar">JD</span><span class="profile-copy"><strong>Jordan Davis</strong><small>Fleet manager</small></span><span class="profile-menu">···</span></a></div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar"><div class="breadcrumbs"><a href="file.html">Workspace</a><span class="crumb-divider">/</span><strong>Charging</strong></div><div class="topbar-actions"><span class="live-status"><span class="live-dot"></span>Live data</span><a class="icon-button notification-button" href="reports.html" aria-label="Notifications">♧<i></i></a><span class="topbar-date">Tuesday, June 18, 2024</span></div></header>
+      <div class="page-content section-page">
+        <section class="page-heading"><div><p class="eyebrow">ENERGY MANAGEMENT</p><h1>Charging schedule</h1><p class="heading-subtitle">Coordinate vehicle charging to support dispatch readiness and reduce peak demand.</p></div><div class="heading-actions"><a class="button button-secondary" href="stations.html">Station status</a><a class="button button-primary" href="analytics.html"><span class="button-symbol">✳</span> Optimize schedule</a></div></section>
+        <section class="metric-grid" aria-label="Charging statistics">
+          <article class="metric-card"><div class="metric-top"><span class="metric-label">Vehicles charging</span><span class="metric-icon icon-blue">ϟ</span></div><div class="metric-value">4 <span class="metric-total">/ 12</span></div><div class="metric-note">Across all charging stations</div></article>
+          <article class="metric-card"><div class="metric-top"><span class="metric-label">Energy delivered today</span><span class="metric-icon icon-green">↗</span></div><div class="metric-value">684 <span class="metric-unit">kWh</span></div><div class="metric-note">Charging efficiency 91.3%</div></article>
+          <article class="metric-card"><div class="metric-top"><span class="metric-label">Next off-peak window</span><span class="metric-icon icon-purple">◷</span></div><div class="metric-value">10<span class="metric-unit"> PM</span></div><div class="metric-note">Lower-cost electricity period</div></article>
+          <article class="metric-card"><div class="metric-top"><span class="metric-label">Estimated savings</span><span class="metric-icon icon-amber">$</span></div><div class="metric-value">$128</div><div class="metric-note">This week from off-peak charging</div></article>
+        </section>
+        <article class="panel section-panel"><div class="panel-heading"><div><h2>Upcoming charge sessions</h2><p>Planned sessions and current charging progress</p></div><a class="text-link" href="stations.html">Manage stations →</a></div>
+          <div class="table-wrap section-table"><table><thead><tr><th>VEHICLE</th><th>STATION</th><th>CHARGE WINDOW</th><th>BATTERY</th><th>ENERGY</th><th>STATUS</th></tr></thead><tbody>
+            <tr><td><strong>EV-087</strong><small class="route-sub">Mercedes eSprinter</small></td><td>Depot A · Port 04</td><td>7:00 – 8:15 AM</td><td><span class="battery-cell"><span class="battery-level"><i style="width:48%"></i></span><strong>48%</strong></span></td><td>32 kWh</td><td><span class="table-status status-charging"><i></i>Charging</span></td></tr>
+            <tr><td><strong>EV-142</strong><small class="route-sub">Ford E-Transit</small></td><td>Depot A · Port 02</td><td>7:30 – 9:00 AM</td><td><span class="battery-cell"><span class="battery-level"><i style="width:62%"></i></span><strong>62%</strong></span></td><td>28 kWh</td><td><span class="table-status status-charging"><i></i>Charging</span></td></tr>
+            <tr><td><strong>EV-156</strong><small class="route-sub">Rivian EDV 500</small></td><td>Depot B · Port 01</td><td>10:00 – 11:20 PM</td><td><span class="battery-cell"><span class="battery-level"><i style="width:80%"></i></span><strong>80%</strong></span></td><td>18 kWh</td><td><span class="table-status status-ready"><i></i>Scheduled</span></td></tr>
+            <tr><td><strong>EV-193</strong><small class="route-sub">Mercedes eSprinter</small></td><td>Depot B · Port 03</td><td>10:30 PM – 12:00 AM</td><td><span class="battery-cell"><span class="battery-level"><i style="width:34%"></i></span><strong>34%</strong></span></td><td>41 kWh</td><td><span class="table-status status-ready"><i></i>Scheduled</span></td></tr>
+            <tr><td><strong>EV-204</strong><small class="route-sub">Ford E-Transit</small></td><td>Depot A · Port 05</td><td>12:15 – 1:00 AM</td><td><span class="battery-cell"><span class="battery-level"><i style="width:86%"></i></span><strong>86%</strong></span></td><td>12 kWh</td><td><span class="table-status status-ready"><i></i>Scheduled</span></td></tr>
+          </tbody></table></div><div class="table-footer"><span>4 active sessions <span class="mini-dot"></span> 8 ports available</span><a href="stations.html">View all stations →</a></div>
+        </article>
+        <div class="section-link-row"><a href="deliveries.html">Check delivery readiness →</a><a href="analytics.html">Review energy efficiency →</a></div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

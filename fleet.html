@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fleet | VoltFleet</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="file.html" aria-label="VoltFleet home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M17.9 3.8 7.2 17.1h7.1l-.5 11.1 11-14h-7.1l.2-10.4Z" fill="currentColor"/></svg></span><span>volt<span class="brand-light">fleet</span></span></a>
+      <div class="workspace-switcher"><span class="workspace-icon">N</span><span class="workspace-copy"><strong>Northstar Logistics</strong><small>Operations workspace</small></span><span class="chevron">⌄</span></div>
+      <p class="nav-label">WORKSPACE</p>
+      <nav class="nav-links">
+        <a class="nav-link" href="file.html"><span class="nav-icon">◫</span>Overview</a>
+        <a class="nav-link active" href="fleet.html" aria-current="page"><span class="nav-icon">▣</span>Fleet</a>
+        <a class="nav-link" href="deliveries.html"><span class="nav-icon">⇢</span>Delivery planning</a>
+        <a class="nav-link" href="charging.html"><span class="nav-icon">ϟ</span>Charging</a>
+        <a class="nav-link" href="analytics.html"><span class="nav-icon">▥</span>Analytics</a>
+      </nav>
+      <p class="nav-label nav-label-spaced">MANAGEMENT</p>
+      <nav class="nav-links">
+        <a class="nav-link" href="stations.html"><span class="nav-icon">⌖</span>Stations</a>
+        <a class="nav-link" href="maintenance.html"><span class="nav-icon">⚙</span>Maintenance</a>
+        <a class="nav-link" href="reports.html"><span class="nav-icon">▤</span>Reports</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="help-card"><span class="help-mark">?</span><strong>Need a hand?</strong><p>Visit the operations guide for tips and answers.</p><a href="maintenance.html">Open help center <span>↗</span></a></div>
+        <a class="profile" href="fleet.html"><span class="avatar">JD</span><span class="profile-copy"><strong>Jordan Davis</strong><small>Fleet manager</small></span><span class="profile-menu">···</span></a>
+      </div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar"><div class="breadcrumbs"><a href="file.html">Workspace</a><span class="crumb-divider">/</span><strong>Fleet</strong></div><div class="topbar-actions"><span class="live-status"><span class="live-dot"></span>Live data</span><a class="icon-button notification-button" href="reports.html" aria-label="Notifications">♧<i></i></a><span class="topbar-date">Tuesday, June 18, 2024</span></div></header>
+      <div class="page-content section-page">
+        <section class="page-heading"><div><p class="eyebrow">VEHICLE MANAGEMENT</p><h1>Fleet</h1><p class="heading-subtitle">Monitor vehicle availability, battery health, and daily utilization.</p></div><div class="heading-actions"><a class="button button-secondary" href="reports.html"><span class="button-symbol">⇩</span> Export fleet</a><a class="button button-primary" href="deliveries.html"><span class="button-symbol">＋</span> Assign deliveries</a></div></section>
+        <section class="metric-grid" aria-label="Fleet statistics">
+          <article class="metric-card"><div class="metric-top"><span class="metric-label">Total vehicles</span><span class="metric-icon icon-green">▣</span></div><div class="metric-value">48</div><div class="metric-note">Across 3 depots</div></article>
+          <article class="metric-card"><div class="metric-top"><span class="metric-label">Available now</span><span class="metric-icon icon-blue">✓</span></div><div class="metric-value">42</div><div class="metric-note">Ready for dispatch</div></article>
+          <article class="metric-card"><div class="metric-top"><span class="metric-label">Average battery health</span><span class="metric-icon icon-purple">♡</span></div><div class="metric-value">94.6<span class="metric-unit">%</span></div><div class="metric-note">Across active vehicles</div></article>
+          <article class="metric-card"><div class="metric-top"><span class="metric-label">Needs attention</span><span class="metric-icon icon-amber">!</span></div><div class="metric-value">3</div><div class="metric-note">Maintenance or charging</div></article>
+        </section>
+        <article class="panel section-panel">
+          <div class="panel-heading"><div><h2>Vehicle roster</h2><p>Vehicle readiness and battery status</p></div><a class="text-link" href="maintenance.html">Maintenance queue →</a></div>
+          <div class="table-wrap section-table"><table><thead><tr><th>VEHICLE</th><th>MODEL</th><th>BATTERY</th><th>RANGE</th><th>ASSIGNMENT</th><th>STATUS</th></tr></thead><tbody>
+            <tr><td><strong>EV-204</strong></td><td>Ford E-Transit</td><td><span class="battery-cell"><span class="battery-level"><i style="width:86%"></i></span><strong>86%</strong></span></td><td>126 mi</td><td>Downtown loop</td><td><span class="table-status status-ready"><i></i>Ready</span></td></tr>
+            <tr><td><strong>EV-118</strong></td><td>Rivian EDV 500</td><td><span class="battery-cell"><span class="battery-level"><i style="width:72%"></i></span><strong>72%</strong></span></td><td>108 mi</td><td>Northside route</td><td><span class="table-status status-ready"><i></i>Ready</span></td></tr>
+            <tr><td><strong>EV-087</strong></td><td>Mercedes eSprinter</td><td><span class="battery-cell"><span class="battery-level"><i style="width:48%"></i></span><strong>48%</strong></span></td><td>74 mi</td><td>Airport express</td><td><span class="table-status status-charging"><i></i>Charging</span></td></tr>
+            <tr><td><strong>EV-231</strong></td><td>Ford E-Transit</td><td><span class="battery-cell"><span class="battery-level"><i style="width:93%"></i></span><strong>93%</strong></span></td><td>142 mi</td><td>West district</td><td><span class="table-status status-ready"><i></i>Ready</span></td></tr>
+            <tr><td><strong>EV-156</strong></td><td>Rivian EDV 500</td><td><span class="battery-cell"><span class="battery-level"><i style="width:80%"></i></span><strong>80%</strong></span></td><td>119 mi</td><td>Unassigned</td><td><span class="table-status status-ready"><i></i>Ready</span></td></tr>
+          </tbody></table></div>
+          <div class="table-footer"><span>Showing <strong>5</strong> of <strong>48</strong> vehicles</span><a href="deliveries.html">Plan assignments →</a></div>
+        </article>
+        <div class="section-link-row"><a href="charging.html">View charging schedule →</a><a href="analytics.html">Fleet performance →</a></div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

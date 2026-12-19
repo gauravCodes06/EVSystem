@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#edf5fc">
+  <title>VoltFleet | Fleet Operations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="file.html" aria-label="VoltFleet home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none"><path d="M17.9 3.8 7.2 17.1h7.1l-.5 11.1 11-14h-7.1l.2-10.4Z" fill="currentColor"/></svg>
+        </span>
+        <span>volt<span class="brand-light">fleet</span></span>
+      </a>
+
+      <div class="workspace-switcher">
+        <span class="workspace-icon">N</span>
+        <span class="workspace-copy"><strong>Northstar Logistics</strong><small>Operations workspace</small></span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </div>
+
+      <p class="nav-label">WORKSPACE</p>
+      <nav class="nav-links">
+        <a class="nav-link active" href="file.html" aria-current="page"><span class="nav-icon">◫</span>Overview</a>
+        <a class="nav-link" href="fleet.html"><span class="nav-icon">▣</span>Fleet</a>
+        <a class="nav-link" href="deliveries.html"><span class="nav-icon">⇢</span>Delivery planning</a>
+        <a class="nav-link" href="charging.html"><span class="nav-icon">ϟ</span>Charging</a>
+        <a class="nav-link" href="analytics.html"><span class="nav-icon">▥</span>Analytics</a>
+      </nav>
+
+      <p class="nav-label nav-label-spaced">MANAGEMENT</p>
+      <nav class="nav-links">
+        <a class="nav-link" href="stations.html"><span class="nav-icon">⌖</span>Stations</a>
+        <a class="nav-link" href="maintenance.html"><span class="nav-icon">⚙</span>Maintenance</a>
+        <a class="nav-link" href="reports.html"><span class="nav-icon">▤</span>Reports</a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="help-card">
+          <span class="help-mark">?</span>
+          <strong>Need a hand?</strong>
+          <p>Visit the operations guide for tips and answers.</p>
+          <a href="maintenance.html">Open help center <span aria-hidden="true">↗</span></a>
+        </div>
+        <a class="profile" href="fleet.html">
+          <span class="avatar">JD</span>
+          <span class="profile-copy"><strong>Jordan Davis</strong><small>Fleet manager</small></span>
+          <span class="profile-menu" aria-hidden="true">···</span>
+        </a>
+      </div>
+    </aside>
+
+    <main class="main-content" id="overview">
+      <header class="topbar">
+        <div class="breadcrumbs"><span>Workspace</span><span class="crumb-divider">/</span><strong>Overview</strong></div>
+        <div class="topbar-actions">
+          <span class="live-status"><span class="live-dot"></span>Live data</span>
+          <a class="icon-button notification-button" href="reports.html" aria-label="Notifications"><span>♧</span><i></i></a>
+          <span class="topbar-date">Tuesday, June 18, 2024</span>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <section class="page-heading">
+          <div>
+            <p class="eyebrow">TUESDAY, JUNE 18, 2024 <span class="eyebrow-dot">·</span> DAY SHIFT</p>
+            <h1>Good morning, Jordan <span class="wave" aria-hidden="true">✳</span></h1>
+            <p class="heading-subtitle">Here’s what’s happening across your fleet today.</p>
+          </div>
+          <div class="heading-actions">
+            <a href="reports.html" class="button button-secondary"><span class="button-symbol">⇩</span> Export report</a>
+            <a href="deliveries.html" class="button button-primary"><span class="button-symbol">＋</span> Plan deliveries</a>
+          </div>
+        </section>
+
+        <section class="metric-grid" aria-label="Fleet overview metrics">
+          <article class="metric-card">
+            <div class="metric-top"><span class="metric-label">Active vehicles</span><span class="metric-icon icon-green">▣</span></div>
+            <div class="metric-value">42 <span class="metric-total">/ 48</span></div>
+            <div class="metric-foot"><span class="status-pill status-green"><span>↑</span> 4.8%</span><span>vs. last week</span></div>
+            <div class="metric-progress"><span style="width: 87.5%"></span></div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span class="metric-label">Energy consumed</span><span class="metric-icon icon-blue">ϟ</span></div>
+            <div class="metric-value">1,284 <span class="metric-unit">kWh</span></div>
+            <div class="metric-foot"><span class="status-pill status-green"><span>↓</span> 8.2%</span><span>vs. last week</span></div>
+            <div class="metric-note">Target: 1,400 kWh</div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span class="metric-label">Average battery health</span><span class="metric-icon icon-purple">♡</span></div>
+            <div class="metric-value">94.6<span class="metric-unit">%</span></div>
+            <div class="metric-foot"><span class="status-pill status-green"><span>↑</span> 0.6%</span><span>vs. last month</span></div>
+            <div class="metric-note"><span class="mini-dot"></span>Fleet health is looking good</div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span class="metric-label">Charging efficiency</span><span class="metric-icon icon-amber">ϟ</span></div>
+            <div class="metric-value">91.3<span class="metric-unit">%</span></div>
+            <div class="metric-foot"><span class="status-pill status-green"><span>↑</span> 2.1%</span><span>vs. last week</span></div>
+            <div class="metric-note">Above 90% fleet goal</div>
+          </article>
+        </section>
+
+        <section class="content-grid">
+          <article class="panel energy-panel" id="analytics">
+            <div class="panel-heading">
+              <div><h2>Energy overview</h2><p>Fleet energy consumption over time</p></div>
+              <a class="select-button" href="analytics.html">This week <span aria-hidden="true">⌄</span></a>
+            </div>
+            <div class="chart-summary">
+              <div><strong>8,942 <span>kWh</span></strong><small><span class="trend-up">↓ 6.4%</span> compared to last week</small></div>
+              <div class="chart-legend"><span><i class="legend-current"></i>This week</span><span><i class="legend-previous"></i>Last week</span></div>
+            </div>
+            <div class="chart" role="img" aria-label="Bar chart comparing energy consumption this week and last week, Monday through Sunday">
+              <div class="chart-gridline line-one"><span>2,500</span></div>
+              <div class="chart-gridline line-two"><span>2,000</span></div>
+              <div class="chart-gridline line-three"><span>1,500</span></div>
+              <div class="chart-gridline line-four"><span>1,000</span></div>
+              <div class="chart-gridline line-five"><span>500</span></div>
+              <div class="chart-bars">
+                <div class="chart-day"><div class="bar-pair"><i class="bar previous" style="height: 73%"></i><i class="bar current" style="height: 61%"></i></div><span>Mon</span></div>
+                <div class="chart-day"><div class="bar-pair"><i class="bar previous" style="height: 65%"></i><i class="bar current" style="height: 72%"></i></div><span>Tue</span></div>
+                <div class="chart-day"><div class="bar-pair"><i class="bar previous" style="height: 82%"></i><i class="bar current" style="height: 68%"></i></div><span>Wed</span></div>
+                <div class="chart-day"><div class="bar-pair"><i class="bar previous" style="height: 74%"></i><i class="bar current" style="height: 55%"></i></div><span>Thu</span></div>
+                <div class="chart-day"><div class="bar-pair"><i class="bar previous" style="height: 90%"></i><i class="bar current" style="height: 76%"></i></div><span>Fri</span></div>
+                <div class="chart-day"><div class="bar-pair"><i class="bar previous" style="height: 57%"></i><i class="bar current" style="height: 46%"></i></div><span>Sat</span></div>
+                <div class="chart-day"><div class="bar-pair"><i class="bar previous" style="height: 42%"></i><i class="bar current" style="height: 31%"></i></div><span>Sun</span></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel charging-panel" id="charging">
+            <div class="panel-heading">
+              <div><h2>Charging stations</h2><p>Live infrastructure status</p></div>
+              <a class="text-link" href="stations.html">View all <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="station-summary">
+              <div class="station-ring"><div><strong>12</strong><span>stations</span></div></div>
+              <div class="station-legend">
+                <div><span class="legend-dot dot-available"></span><span>Available</span><strong>7</strong></div>
+                <div><span class="legend-dot dot-in-use"></span><span>In use</span><strong>4</strong></div>
+                <div><span class="legend-dot dot-offline"></span><span>Offline</span><strong>1</strong></div>
+              </div>
+            </div>
+            <div class="station-footer"><span><span class="live-dot"></span> Updated just now</span><a href="stations.html">Manage stations <span aria-hidden="true">→</span></a></div>
+          </article>
+        </section>
+
+        <section class="content-grid lower-grid">
+          <article class="panel deliveries-panel" id="deliveries">
+            <div class="panel-heading">
+              <div><h2>Today's delivery plan</h2><p>Recommended vehicle assignments and routes</p></div>
+              <a class="text-link" href="deliveries.html">View all <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>VEHICLE</th><th>DELIVERY / ROUTE</th><th>BATTERY</th><th>DISTANCE</th><th>STATUS</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td><span class="vehicle-id"><span class="vehicle-icon">▰</span><span><strong>EV-204</strong><small>Ford E-Transit</small></span></span></td>
+                    <td><strong class="route-name">Downtown loop</strong><small class="route-sub">14 stops · Route A-12</small></td>
+                    <td><span class="battery-cell"><span class="battery-level"><i style="width: 86%"></i></span><strong>86%</strong></span></td>
+                    <td>42 <span class="unit-muted">mi</span></td>
+                    <td><span class="table-status status-ready"><i></i> Ready</span></td>
+                  </tr>
+                  <tr>
+                    <td><span class="vehicle-id"><span class="vehicle-icon vehicle-icon-blue">▰</span><span><strong>EV-118</strong><small>Rivian EDV 500</small></span></span></td>
+                    <td><strong class="route-name">Northside route</strong><small class="route-sub">11 stops · Route B-04</small></td>
+                    <td><span class="battery-cell"><span class="battery-level"><i style="width: 72%"></i></span><strong>72%</strong></span></td>
+                    <td>36 <span class="unit-muted">mi</span></td>
+                    <td><span class="table-status status-ready"><i></i> Ready</span></td>
+                  </tr>
+                  <tr>
+                    <td><span class="vehicle-id"><span class="vehicle-icon vehicle-icon-purple">▰</span><span><strong>EV-087</strong><small>Mercedes eSprinter</small></span></span></td>
+                    <td><strong class="route-name">Airport express</strong><small class="route-sub">8 stops · Route C-21</small></td>
+                    <td><span class="battery-cell"><span class="battery-level"><i style="width: 48%"></i></span><strong>48%</strong></span></td>
+                    <td>58 <span class="unit-muted">mi</span></td>
+                    <td><span class="table-status status-charging"><i></i> Charging</span></td>
+                  </tr>
+                  <tr>
+                    <td><span class="vehicle-id"><span class="vehicle-icon vehicle-icon-amber">▰</span><span><strong>EV-231</strong><small>Ford E-Transit</small></span></span></td>
+                    <td><strong class="route-name">West district</strong><small class="route-sub">16 stops · Route A-08</small></td>
+                    <td><span class="battery-cell"><span class="battery-level"><i style="width: 93%"></i></span><strong>93%</strong></span></td>
+                    <td>51 <span class="unit-muted">mi</span></td>
+                    <td><span class="table-status status-ready"><i></i> Ready</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-footer"><span>Showing <strong>4</strong> of <strong>18</strong> planned deliveries</span><a href="deliveries.html">See full schedule <span aria-hidden="true">→</span></a></div>
+          </article>
+
+          <article class="panel recommendations-panel">
+            <div class="panel-heading">
+              <div><h2>Smart recommendations</h2><p>Optimization opportunities for today</p></div>
+              <span class="sparkle">✳</span>
+            </div>
+            <div class="recommendation">
+              <span class="recommendation-icon rec-green">↗</span>
+              <div><strong>Optimize route assignments</strong><p>Swap EV-087 to Route C-18 to save <b>12 kWh</b>.</p><a href="deliveries.html">Review suggestion <span aria-hidden="true">→</span></a></div>
+            </div>
+            <div class="recommendation">
+              <span class="recommendation-icon rec-blue">ϟ</span>
+              <div><strong>Shift charging off-peak</strong><p>Move 3 vehicles to the 10 PM window and save <b>$28</b>.</p><a href="charging.html">Adjust schedule <span aria-hidden="true">→</span></a></div>
+            </div>
+            <div class="recommendation">
+              <span class="recommendation-icon rec-amber">♡</span>
+              <div><strong>Protect battery longevity</strong><p>EV-156 is ready to unplug at <b>80%</b> charge.</p><a href="fleet.html">View vehicle <span aria-hidden="true">→</span></a></div>
+            </div>
+            <a class="all-recommendations" href="analytics.html">View all recommendations <span aria-hidden="true">→</span></a>
+          </article>
+        </section>
+
+        <footer class="page-footer"><span>VoltFleet Operations Platform</span><span>Data refreshes automatically <i class="live-dot"></i></span></footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

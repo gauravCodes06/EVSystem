@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reports | VoltFleet</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="file.html" aria-label="VoltFleet home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M17.9 3.8 7.2 17.1h7.1l-.5 11.1 11-14h-7.1l.2-10.4Z" fill="currentColor"/></svg></span><span>volt<span class="brand-light">fleet</span></span></a>
+      <div class="workspace-switcher"><span class="workspace-icon">N</span><span class="workspace-copy"><strong>Northstar Logistics</strong><small>Operations workspace</small></span><span class="chevron">⌄</span></div>
+      <p class="nav-label">WORKSPACE</p><nav class="nav-links">
+        <a class="nav-link" href="file.html"><span class="nav-icon">◫</span>Overview</a><a class="nav-link" href="fleet.html"><span class="nav-icon">▣</span>Fleet</a><a class="nav-link" href="deliveries.html"><span class="nav-icon">⇢</span>Delivery planning</a><a class="nav-link" href="charging.html"><span class="nav-icon">ϟ</span>Charging</a><a class="nav-link" href="analytics.html"><span class="nav-icon">▥</span>Analytics</a>
+      </nav><p class="nav-label nav-label-spaced">MANAGEMENT</p><nav class="nav-links">
+        <a class="nav-link" href="stations.html"><span class="nav-icon">⌖</span>Stations</a><a class="nav-link" href="maintenance.html"><span class="nav-icon">⚙</span>Maintenance</a><a class="nav-link active" href="reports.html" aria-current="page"><span class="nav-icon">▤</span>Reports</a>
+      </nav><div class="sidebar-bottom"><div class="help-card"><span class="help-mark">?</span><strong>Need a hand?</strong><p>Visit the operations guide for tips and answers.</p><a href="maintenance.html">Open help center <span>↗</span></a></div><a class="profile" href="fleet.html"><span class="avatar">JD</span><span class="profile-copy"><strong>Jordan Davis</strong><small>Fleet manager</small></span><span class="profile-menu">···</span></a></div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar"><div class="breadcrumbs"><a href="file.html">Workspace</a><span class="crumb-divider">/</span><strong>Reports</strong></div><div class="topbar-actions"><span class="live-status"><span class="live-dot"></span>Live data</span><a class="icon-button notification-button" href="reports.html" aria-label="Notifications">♧<i></i></a><span class="topbar-date">Tuesday, June 18, 2024</span></div></header>
+      <div class="page-content section-page">
+        <section class="page-heading"><div><p class="eyebrow">FLEET INSIGHTS</p><h1>Reports</h1><p class="heading-subtitle">Review fleet performance and operational summaries.</p></div><div class="heading-actions"><a class="button button-primary" href="analytics.html"><span class="button-symbol">▥</span> Open analytics</a></div></section>
+        <section class="metric-grid" aria-label="Report overview">
+          <article class="metric-card"><div class="metric-top"><span class="metric-label">Reports this month</span><span class="metric-icon icon-green">▤</span></div><div class="metric-value">12</div><div class="metric-note">Across fleet operations</div></article>
+          <article class="metric-card"><div class="metric-top"><span class="metric-label">Energy tracked</span><span class="metric-icon icon-blue">ϟ</span></div><div class="metric-value">36,482 <span class="metric-unit">kWh</span></div><div class="metric-note">This month to date</div></article>
+          <article class="metric-card"><div class="metric-top"><span class="metric-label">Charging efficiency</span><span class="metric-icon icon-purple">↗</span></div><div class="metric-value">91.3<span class="metric-unit">%</span></div><div class="metric-note">Current monthly average</div></article>
+          <article class="metric-card"><div class="metric-top"><span class="metric-label">Estimated cost saved</span><span class="metric-icon icon-amber">$</span></div><div class="metric-value">$512</div><div class="metric-note">From off-peak charging</div></article>
+        </section>
+        <article class="panel section-panel"><div class="panel-heading"><div><h2>Available reports</h2><p>Choose an operational report to review</p></div><a class="text-link" href="file.html">Back to overview →</a></div>
+          <div class="report-grid">
+            <a class="report-card" href="analytics.html"><span class="report-icon icon-blue">ϟ</span><span><strong>Energy consumption</strong><small>Daily and weekly fleet energy use</small></span><span class="report-arrow">→</span></a>
+            <a class="report-card" href="fleet.html"><span class="report-icon icon-green">▣</span><span><strong>Vehicle utilization</strong><small>Availability, mileage, and battery health</small></span><span class="report-arrow">→</span></a>
+            <a class="report-card" href="charging.html"><span class="report-icon icon-purple">⌁</span><span><strong>Charging efficiency</strong><small>Sessions, station usage, and off-peak savings</small></span><span class="report-arrow">→</span></a>
+            <a class="report-card" href="deliveries.html"><span class="report-icon icon-amber">⇢</span><span><strong>Route performance</strong><small>Delivery completion and route distance</small></span><span class="report-arrow">→</span></a>
+          </div>
+          <div class="report-note"><span class="mini-dot"></span><span>Report values shown are sample dashboard data. Connect your fleet data source to generate live reports.</span></div>
+        </article>
+        <div class="section-link-row"><a href="maintenance.html">View maintenance records →</a><a href="stations.html">Review station status →</a></div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
