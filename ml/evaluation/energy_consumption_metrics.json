@@ -1,0 +1,102 @@
+{
+  "model_key": "energy_consumption",
+  "model_name": "EV Energy Consumption Predictor",
+  "task_type": "regression",
+  "model_version": "1.0.0-nagpur",
+  "trained_at": "2026-12-19T17:47:20+00:00",
+  "artifact_file": "energy_consumption_model.joblib",
+  "selected_algorithm": "GradientBoostingRegressor",
+  "features": [
+    "distance_km",
+    "vehicle_model",
+    "battery_capacity_kwh",
+    "current_soc_pct",
+    "payload_kg",
+    "max_payload_kg",
+    "avg_speed_kmph",
+    "traffic_condition",
+    "road_gradient_pct",
+    "temperature_c",
+    "vehicle_efficiency_kwh_per_km"
+  ],
+  "target": "energy_consumed_kwh",
+  "sample_counts": {
+    "train": 1680,
+    "val": 360,
+    "test": 360
+  },
+  "test_metrics": {
+    "mae": 0.1669,
+    "rmse": 0.2959,
+    "r2": 0.9859
+  },
+  "val_metrics": {
+    "mae": 0.1642,
+    "rmse": 0.2743,
+    "r2": 0.9885
+  },
+  "physics_baseline_test_metrics": {
+    "mae": 0.1787,
+    "rmse": 0.2636,
+    "r2": 0.9888
+  },
+  "candidate_comparison": [
+    {
+      "algorithm": "Ridge Baseline",
+      "fit_time_ms": 9.9,
+      "val": {
+        "mae": 0.2874,
+        "rmse": 0.4756,
+        "r2": 0.9653
+      },
+      "test": {
+        "mae": 0.2708,
+        "rmse": 0.5013,
+        "r2": 0.9594
+      }
+    },
+    {
+      "algorithm": "RandomForestRegressor",
+      "fit_time_ms": 149.6,
+      "val": {
+        "mae": 0.2104,
+        "rmse": 0.3691,
+        "r2": 0.9791
+      },
+      "test": {
+        "mae": 0.2375,
+        "rmse": 0.4337,
+        "r2": 0.9696
+      }
+    },
+    {
+      "algorithm": "GradientBoostingRegressor",
+      "fit_time_ms": 686.1,
+      "val": {
+        "mae": 0.1642,
+        "rmse": 0.2743,
+        "r2": 0.9885
+      },
+      "test": {
+        "mae": 0.1669,
+        "rmse": 0.2959,
+        "r2": 0.9859
+      }
+    },
+    {
+      "algorithm": "HistGradientBoostingRegressor",
+      "fit_time_ms": 227.2,
+      "val": {
+        "mae": 0.1643,
+        "rmse": 0.2987,
+        "r2": 0.9863
+      },
+      "test": {
+        "mae": 0.1795,
+        "rmse": 0.3117,
+        "r2": 0.9843
+      }
+    }
+  ],
+  "notes": "Predicts route energy (kWh) capturing Nagpur summer HVAC draw and traffic congestion nonlinearity."
+}

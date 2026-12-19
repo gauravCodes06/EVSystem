@@ -1,0 +1,93 @@
+{
+  "model_key": "battery_health_score",
+  "model_name": "Battery Degradation Risk Score Estimator",
+  "task_type": "regression",
+  "model_version": "1.0.0-nagpur",
+  "trained_at": "2026-12-19T17:47:24+00:00",
+  "artifact_file": "battery_health_regressor.joblib",
+  "selected_algorithm": "Ridge Baseline",
+  "features": [
+    "soh_pct",
+    "deep_discharge_freq",
+    "fast_charging_freq",
+    "avg_temp_c",
+    "charging_cycles",
+    "battery_age_months"
+  ],
+  "target": "degradation_risk_score",
+  "sample_counts": {
+    "train": 1120,
+    "val": 240,
+    "test": 240
+  },
+  "test_metrics": {
+    "mae": 0.0172,
+    "rmse": 0.0218,
+    "r2": 0.9757
+  },
+  "val_metrics": {
+    "mae": 0.0187,
+    "rmse": 0.0245,
+    "r2": 0.9702
+  },
+  "physics_baseline_test_metrics": null,
+  "candidate_comparison": [
+    {
+      "algorithm": "Ridge Baseline",
+      "fit_time_ms": 6.5,
+      "val": {
+        "mae": 0.0187,
+        "rmse": 0.0245,
+        "r2": 0.9702
+      },
+      "test": {
+        "mae": 0.0172,
+        "rmse": 0.0218,
+        "r2": 0.9757
+      }
+    },
+    {
+      "algorithm": "RandomForestRegressor",
+      "fit_time_ms": 136.8,
+      "val": {
+        "mae": 0.0261,
+        "rmse": 0.0337,
+        "r2": 0.9435
+      },
+      "test": {
+        "mae": 0.0217,
+        "rmse": 0.0284,
+        "r2": 0.9588
+      }
+    },
+    {
+      "algorithm": "GradientBoostingRegressor",
+      "fit_time_ms": 344.5,
+      "val": {
+        "mae": 0.0227,
+        "rmse": 0.0295,
+        "r2": 0.9567
+      },
+      "test": {
+        "mae": 0.0199,
+        "rmse": 0.0253,
+        "r2": 0.9671
+      }
+    },
+    {
+      "algorithm": "HistGradientBoostingRegressor",
+      "fit_time_ms": 194.6,
+      "val": {
+        "mae": 0.0228,
+        "rmse": 0.0296,
+        "r2": 0.9566
+      },
+      "test": {
+        "mae": 0.0199,
+        "rmse": 0.0251,
+        "r2": 0.9678
+      }
+    }
+  ],
+  "notes": "Estimates operational stress risk index [0-1], NOT clinical cell RUL diagnostics."
+}

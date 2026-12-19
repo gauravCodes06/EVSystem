@@ -1,0 +1,51 @@
+{
+  "random_seed": 42,
+  "nagpur_hubs": [
+    "MIHAN",
+    "Sitabuldi",
+    "Hingna MIDC",
+    "Dharampeth",
+    "Wardha Road",
+    "Mankapur"
+  ],
+  "cleaning_stats": {
+    "trips_energy_eta": {
+      "raw_rows": 2428,
+      "duplicates_removed": 24,
+      "outliers_removed": 4,
+      "cleaned_rows": 2400
+    },
+    "soc_sessions": {
+      "raw_rows": 2428,
+      "duplicates_removed": 24,
+      "outliers_removed": 4,
+      "cleaned_rows": 2400
+    },
+    "charging_demand_simulated": {
+      "raw_rows": 2185,
+      "duplicates_removed": 21,
+      "outliers_removed": 4,
+      "cleaned_rows": 2160
+    },
+    "battery_health": {
+      "raw_rows": 1620,
+      "duplicates_removed": 16,
+      "outliers_removed": 4,
+      "cleaned_rows": 1600
+    }
+  },
+  "split_sizes": {
+    "energy_eta_train.csv": 1680,
+    "energy_eta_val.csv": 360,
+    "energy_eta_test.csv": 360,
+    "soc_train.csv": 1680,
+    "soc_val.csv": 360,
+    "soc_test.csv": 360,
+    "charging_train.csv": 1512,
+    "charging_val.csv": 324,
+    "charging_test.csv": 324,
+    "battery_health_train.csv": 1120,
+    "battery_health_val.csv": 240,
+    "battery_health_test.csv": 240
+  }
+}

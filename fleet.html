@@ -7,12 +7,13 @@
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("voltfleet-color-scheme")??"light dark";}catch{}</script>
   <meta name="text-scale" content="scale">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <title>Fleet — VoltFleet Operations</title>
+  <title>Fleet Registry — VoltRoute AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="styles.css">
+  <script src="optimizer.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body data-page="fleet">
@@ -32,12 +33,15 @@
             </button>
           </div>
           <div class="depot-control">
-            <label for="depot-filter">Active Depot Scope</label>
+            <label for="depot-filter">Active Hub Scope</label>
             <select id="depot-filter">
-              <option value="all">All Depots (3)</option>
-              <option value="Depot A">Depot A — Central</option>
-              <option value="Depot B">Depot B — West</option>
-              <option value="Depot C">Depot C — Airport</option>
+              <option value="all">All Nagpur Hubs (6)</option>
+              <option value="MIHAN">MIHAN Cargo Depot</option>
+              <option value="Sitabuldi">Sitabuldi Zero Mile</option>
+              <option value="Hingna MIDC">Hingna MIDC Freight</option>
+              <option value="Dharampeth">Dharampeth Retail</option>
+              <option value="Wardha Road">Wardha Road Airport</option>
+              <option value="Mankapur">Mankapur North Ring</option>
             </select>
           </div>
           <p class="nav-section-label">Operations</p>
@@ -60,9 +64,9 @@
           </nav>
           <div class="sidebar-footer">
             <div class="sidebar-util-card">
-              <strong>Northstar Logistics</strong>
-              <p>Changes save locally in this browser across all workspace views.</p>
-              <div class="sidebar-links-row"><a href="index.html">Public site</a><button type="button" data-reset-demo>Reset demo data</button></div>
+              <strong>VoltRoute AI · Nagpur</strong>
+              <p>FastAPI + ML backend with automatic Physics Fallback when offline.</p>
+              <div class="sidebar-links-row"><a href="index.html">Public site</a><button type="button" data-reset-demo>Reset scenario</button></div>
             </div>
             <div class="profile-row"><span class="avatar" aria-hidden="true">JD</span><div class="profile-meta"><strong>Jordan Davis</strong><small>Fleet Manager</small></div></div>
           </div>
@@ -80,6 +84,8 @@
           <div class="breadcrumbs"><a href="file.html">Workspace</a><span aria-hidden="true">/</span><strong>Fleet</strong></div>
         </div>
         <div class="topbar-actions">
+          <span id="ml-api-pill" class="ml-status-pill" aria-live="polite">Connecting ML API...</span>
+          <button id="btn-retry-api" class="btn btn-ghost btn-sm" type="button" hidden>Retry</button>
           <span class="topbar-date" data-current-date></span>
           <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch theme">
             <svg class="theme-icon-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
@@ -144,10 +150,10 @@
               <thead>
                 <tr>
                   <th scope="col" data-type="text"><button type="button" commandfor="fleet-table" command="--sort" aria-description="Sortable"><span>Vehicle</span><svg class="sort-indicator" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button></th>
-                  <th scope="col" data-type="text"><button type="button" commandfor="fleet-table" command="--sort" aria-description="Sortable"><span>Model</span><svg class="sort-indicator" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button></th>
-                  <th scope="col" data-type="number"><button type="button" commandfor="fleet-table" command="--sort" aria-description="Sortable"><span>Battery</span><svg class="sort-indicator" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button></th>
-                  <th scope="col" data-type="number"><button type="button" commandfor="fleet-table" command="--sort" aria-description="Sortable"><span>Range</span><svg class="sort-indicator" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button></th>
-                  <th scope="col" data-type="text"><button type="button" commandfor="fleet-table" command="--sort" aria-description="Sortable"><span>Assignment</span><svg class="sort-indicator" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button></th>
+                  <th scope="col" data-type="text"><button type="button" commandfor="fleet-table" command="--sort" aria-description="Sortable"><span>Model &amp; Capacity</span><svg class="sort-indicator" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button></th>
+                  <th scope="col" data-type="number"><button type="button" commandfor="fleet-table" command="--sort" aria-description="Sortable"><span>SoC / SoH</span><svg class="sort-indicator" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button></th>
+                  <th scope="col" data-type="number"><button type="button" commandfor="fleet-table" command="--sort" aria-description="Sortable"><span>Pred Range / Eff</span><svg class="sort-indicator" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button></th>
+                  <th scope="col" data-type="text"><button type="button" commandfor="fleet-table" command="--sort" aria-description="Sortable"><span>Degradation Risk</span><svg class="sort-indicator" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button></th>
                   <th scope="col" data-type="text"><button type="button" commandfor="fleet-table" command="--sort" aria-description="Sortable"><span>Status</span><svg class="sort-indicator" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button></th>
                   <th scope="col">Action</th>
                 </tr>
@@ -172,29 +178,41 @@
     <form id="add-vehicle-form">
       <div class="vf-dialog-body vf-form-grid">
         <div class="vf-field">
-          <label for="veh-id">Vehicle ID <span aria-hidden="true">*</span></label>
-          <input class="vf-input" id="veh-id" name="id" type="text" placeholder="EV-250" required autofocus>
+          <label for="veh-id">Vehicle Code <span aria-hidden="true">*</span></label>
+          <input class="vf-input" id="veh-id" name="code" type="text" placeholder="EV-NGP-11" required autofocus>
         </div>
         <div class="vf-field">
-          <label for="veh-model">Model</label>
+          <label for="veh-name">Display Name</label>
+          <input class="vf-input" id="veh-name" name="name" type="text" placeholder="MIHAN Rapid Van" required>
+        </div>
+        <div class="vf-field">
+          <label for="veh-model">Commercial Model</label>
           <select class="vf-select" id="veh-model" name="model">
-            <option>Ford E-Transit</option>
-            <option>Rivian EDV 500</option>
-            <option>Mercedes eSprinter</option>
-            <option>BrightDrop Zevo 600</option>
+            <option value="Tata Ace EV">Tata Ace EV (21.3 kWh)</option>
+            <option value="Euler HiLoad EV">Euler HiLoad EV (13.0 kWh)</option>
+            <option value="Mahindra Treo Zor">Mahindra Treo Zor (7.37 kWh)</option>
+            <option value="Switch IeV4">Switch IeV4 (32.2 kWh)</option>
+            <option value="Tata Ultra T.7 EV">Tata Ultra T.7 EV (62.5 kWh)</option>
           </select>
         </div>
         <div class="vf-field">
-          <label for="veh-depot">Home Depot</label>
-          <select class="vf-select" id="veh-depot" name="depot">
-            <option>Depot A</option>
-            <option>Depot B</option>
-            <option>Depot C</option>
+          <label for="veh-depot">Home Hub</label>
+          <select class="vf-select" id="veh-depot" name="hub">
+            <option value="MIHAN">MIHAN</option>
+            <option value="Sitabuldi">Sitabuldi</option>
+            <option value="Hingna MIDC">Hingna MIDC</option>
+            <option value="Dharampeth">Dharampeth</option>
+            <option value="Wardha Road">Wardha Road</option>
+            <option value="Mankapur">Mankapur</option>
           </select>
         </div>
         <div class="vf-field">
           <label for="veh-soc">Current SoC (%)</label>
           <input class="vf-input" id="veh-soc" name="soc" type="number" min="5" max="100" value="85" required>
+        </div>
+        <div class="vf-field">
+          <label for="veh-soh">Battery SoH (%)</label>
+          <input class="vf-input" id="veh-soh" name="soh" type="number" min="70" max="100" value="95" required>
         </div>
       </div>
       <div class="vf-dialog-actions">

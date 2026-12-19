@@ -7,12 +7,13 @@
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("voltfleet-color-scheme")??"light dark";}catch{}</script>
   <meta name="text-scale" content="scale">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <title>Charging — VoltFleet Operations</title>
+  <title>Charging Scheduler — VoltRoute AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="styles.css">
+  <script src="optimizer.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body data-page="charging">
@@ -32,12 +33,15 @@
             </button>
           </div>
           <div class="depot-control">
-            <label for="depot-filter">Active Depot Scope</label>
+            <label for="depot-filter">Active Hub Scope</label>
             <select id="depot-filter">
-              <option value="all">All Depots (3)</option>
-              <option value="Depot A">Depot A — Central</option>
-              <option value="Depot B">Depot B — West</option>
-              <option value="Depot C">Depot C — Airport</option>
+              <option value="all">All Nagpur Hubs (6)</option>
+              <option value="MIHAN">MIHAN Cargo Depot</option>
+              <option value="Sitabuldi">Sitabuldi Zero Mile</option>
+              <option value="Hingna MIDC">Hingna MIDC Freight</option>
+              <option value="Dharampeth">Dharampeth Retail</option>
+              <option value="Wardha Road">Wardha Road Airport</option>
+              <option value="Mankapur">Mankapur North Ring</option>
             </select>
           </div>
           <p class="nav-section-label">Operations</p>
@@ -60,9 +64,9 @@
           </nav>
           <div class="sidebar-footer">
             <div class="sidebar-util-card">
-              <strong>Northstar Logistics</strong>
-              <p>Changes save locally in this browser across all workspace views.</p>
-              <div class="sidebar-links-row"><a href="index.html">Public site</a><button type="button" data-reset-demo>Reset demo data</button></div>
+              <strong>VoltRoute AI · Nagpur</strong>
+              <p>FastAPI + ML backend with automatic Physics Fallback when offline.</p>
+              <div class="sidebar-links-row"><a href="index.html">Public site</a><button type="button" data-reset-demo>Reset scenario</button></div>
             </div>
             <div class="profile-row"><span class="avatar" aria-hidden="true">JD</span><div class="profile-meta"><strong>Jordan Davis</strong><small>Fleet Manager</small></div></div>
           </div>
@@ -80,6 +84,8 @@
           <div class="breadcrumbs"><a href="file.html">Workspace</a><span aria-hidden="true">/</span><strong>Charging</strong></div>
         </div>
         <div class="topbar-actions">
+          <span id="ml-api-pill" class="ml-status-pill" aria-live="polite">Connecting ML API...</span>
+          <button id="btn-retry-api" class="btn btn-ghost btn-sm" type="button" hidden>Retry</button>
           <span class="topbar-date" data-current-date></span>
           <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch theme">
             <svg class="theme-icon-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
@@ -104,17 +110,28 @@
             <p class="page-subtitle">Coordinate depot charger sessions and shift non-urgent loads to off-peak rates.</p>
           </div>
           <div class="page-actions">
-            <button id="btn-shift-offpeak" class="btn btn-secondary" type="button">Shift Eligible to Off-Peak</button>
+            <button id="btn-shift-offpeak" class="btn btn-secondary" type="button">Optimize Solar &amp; ToD Schedule</button>
             <button class="btn btn-primary" type="button" data-open-dialog="dialog-add-charge">Schedule Session</button>
           </div>
         </section>
 
         <section class="kpi-grid" aria-label="Charging statistics">
-          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Active Sessions</span></div><div class="kpi-value num" id="chg-active">2</div><div class="kpi-meta">Currently drawing power</div></article>
-          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Scheduled Energy</span></div><div class="kpi-value num" id="chg-kwh">131 kWh</div><div class="kpi-meta">Across visible sessions</div></article>
-          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Off-Peak Windows</span></div><div class="kpi-value num" id="chg-offpeak">3</div><div class="kpi-meta">10:00 PM – 05:00 AM window</div></article>
-          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Est. Weekly Savings</span></div><div class="kpi-value num" id="chg-savings">$128</div><div class="kpi-meta">From off-peak tariff shift</div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Active / Scheduled</span></div><div class="kpi-value num" id="chg-active">3</div><div class="kpi-meta">Respecting charger power &amp; bay limits</div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Planned Charge Energy</span></div><div class="kpi-value num" id="chg-kwh">12.1 kWh</div><div class="kpi-meta">Across active Nagpur bays</div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Forecasted Peak Load</span></div><div class="kpi-value num" id="chg-offpeak">54.0 kW</div><div class="kpi-meta" id="chg-forecast-meta">ML Charging Forecaster</div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Solar Alignment &amp; Savings</span></div><div class="kpi-value num" id="chg-savings">Rs 348</div><div class="kpi-meta">Rooftop PV + off-peak ToD window</div></article>
         </section>
+
+        <article class="panel" style="margin-block-end:1.25rem;">
+          <div class="panel-head">
+            <div><h2>12-Hour Charging Demand Forecast &amp; Tariff Strip</h2><p>ML Model 4 forecast aligned with Nagpur solar generation and MSEDCL ToD tariffs</p></div>
+            <span class="status-badge badge-ready">Simulated Demand Telemetry</span>
+          </div>
+          <div class="panel-body">
+            <div id="charging-forecast-strip" class="forecast-strip"></div>
+            <p class="disclosure-note">Disclosure: Charging demand forecasts are trained on simulated 90-day chronological Nagpur depot load logs and respect bay and kW power caps.</p>
+          </div>
+        </article>
 
         <article class="panel">
           <div class="panel-head">
@@ -163,11 +180,10 @@
     </div>
     <form id="add-charge-form">
       <div class="vf-dialog-body vf-form-grid">
-        <div class="vf-field"><label for="chg-veh">Vehicle</label><select class="vf-select" id="chg-veh" name="vehicleId"><option value="EV-087">EV-087</option><option value="EV-118">EV-118</option><option value="EV-142">EV-142</option><option value="EV-156">EV-156</option><option value="EV-193">EV-193</option></select></div>
-        <div class="vf-field"><label for="chg-depot">Depot</label><select class="vf-select" id="chg-depot" name="depot"><option>Depot A</option><option>Depot B</option><option>Depot C</option></select></div>
-        <div class="vf-field"><label for="chg-port">Charger Port</label><select class="vf-select" id="chg-port" name="port"><option>Port 01</option><option>Port 02</option><option>Port 03</option><option>Port 04</option></select></div>
-        <div class="vf-field"><label for="chg-kwh-input">Target Energy (kWh)</label><input class="vf-input" id="chg-kwh-input" name="energyKwh" type="number" min="5" max="120" value="32" required></div>
-        <div class="vf-field full"><label for="chg-window">Charge Window</label><select class="vf-select" id="chg-window" name="window"><option value="10:00 PM – 12:00 AM (Off-Peak)">10:00 PM – 12:00 AM (Off-Peak)</option><option value="01:00 – 03:00 AM (Off-Peak)">01:00 – 03:00 AM (Off-Peak)</option><option value="01:00 – 02:30 PM">01:00 – 02:30 PM (Daytime Standard)</option></select></div>
+        <div class="vf-field"><label for="chg-veh">Vehicle</label><select class="vf-select" id="chg-veh" name="vehicleCode"><option value="EV-NGP-07">EV-NGP-07</option><option value="EV-NGP-09">EV-NGP-09</option><option value="EV-NGP-04">EV-NGP-04</option><option value="EV-NGP-02">EV-NGP-02</option><option value="EV-NGP-01">EV-NGP-01</option></select></div>
+        <div class="vf-field"><label for="chg-station">Charging Station</label><select class="vf-select" id="chg-station" name="stationCode"><option value="CHG-MIHAN">CHG-MIHAN (120 kW · Solar 90 kW)</option><option value="CHG-SITA">CHG-SITA (60 kW)</option><option value="CHG-HING">CHG-HING (60 kW)</option><option value="CHG-WARD">CHG-WARD (80 kW)</option><option value="CHG-MANK">CHG-MANK (45 kW)</option></select></div>
+        <div class="vf-field"><label for="chg-target-soc">Target SoC (%)</label><input class="vf-input" id="chg-target-soc" name="targetSocPct" type="number" min="30" max="100" value="85" required></div>
+        <div class="vf-field"><label for="chg-start-hour">Start Hour (0-23 IST)</label><input class="vf-input" id="chg-start-hour" name="startHour" type="number" min="0" max="23" value="13" required></div>
       </div>
       <div class="vf-dialog-actions">
         <button class="btn btn-secondary" type="button" data-close-dialog>Cancel</button>

@@ -1,904 +1,1032 @@
+/**
+ * VoltRoute AI — Unified Nagpur EV Fleet Workspace Controller
+ * Connects live UI views to FastAPI + trained ML endpoints with explicit Physics Fallback when offline.
+ */
 (() => {
   "use strict";
 
-  if (!Object.hasOwn(HTMLElement.prototype, "popover")) {
-    import("https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js").catch(() => {});
+  const THEME_STORAGE = "voltfleet-color-scheme";
+  const DEPOT_STORAGE = "voltroute-active-hub";
+  const OFFLINE_CACHE_KEY = "voltroute-nagpur-fallback-v2";
+  const page = document.body?.dataset?.page || "overview";
+
+  // API resolution: prefer same origin when hosted on FastAPI, otherwise probe http://127.0.0.1:8000
+  const API_CANDIDATES =
+    window.location.port === "8000"
+      ? [""]
+      : ["", "http://127.0.0.1:8000"];
+
+  const appState = {
+    apiBase: null,
+    online: false,
+    loading: true,
+    depotScope: "all",
+    analyticsRange: "week",
+    summary: null,
+    vehicles: [],
+    deliveries: [],
+    stations: [],
+    sessions: [],
+    tickets: [],
+    reports: null,
+    mlMetrics: null,
+    chargingPlan: null,
+    lastOptimization: null,
+  };
+
+  /* -------------------- Deterministic Physics Fallback Seed -------------------- */
+  function createOfflineSeed() {
+    const vehicles = [
+      { id: 1, code: "EV-NGP-01", name: "MIHAN Cargo One", vehicle_model: "Tata Ultra T.7 EV", status: "idle", hub: "MIHAN", lat: 21.0583, lng: 79.0264, soc_pct: 91.0, soh_pct: 97.2, battery_capacity_kwh: 62.5, max_payload_kg: 3500, efficiency_kwh_per_km: 0.44, predicted_range_km: 88.0, degradation_risk_score: 0.14, degradation_risk_category: "low", assigned_route: "Standby at MIHAN" },
+      { id: 2, code: "EV-NGP-02", name: "Zero-Mile Express", vehicle_model: "Tata Ace EV", status: "en-route", hub: "Sitabuldi", lat: 21.1458, lng: 79.0806, soc_pct: 74.0, soh_pct: 95.4, battery_capacity_kwh: 21.3, max_payload_kg: 600, efficiency_kwh_per_km: 0.165, predicted_range_km: 59.4, degradation_risk_score: 0.19, degradation_risk_category: "low", assigned_route: "MIHAN -> Sitabuldi" },
+      { id: 3, code: "EV-NGP-03", name: "Hingna Heavy Van", vehicle_model: "Switch IeV4", status: "idle", hub: "Hingna MIDC", lat: 21.1017, lng: 78.9838, soc_pct: 86.0, soh_pct: 94.1, battery_capacity_kwh: 32.2, max_payload_kg: 1750, efficiency_kwh_per_km: 0.245, predicted_range_km: 72.9, degradation_risk_score: 0.22, degradation_risk_category: "low", assigned_route: "Standby at Hingna MIDC" },
+      { id: 4, code: "EV-NGP-04", name: "Dharampeth ColdLink", vehicle_model: "Euler HiLoad EV", status: "charging", hub: "Wardha Road", lat: 21.0964, lng: 79.0628, soc_pct: 52.0, soh_pct: 91.8, battery_capacity_kwh: 13.0, max_payload_kg: 688, efficiency_kwh_per_km: 0.115, predicted_range_km: 29.6, degradation_risk_score: 0.28, degradation_risk_category: "low", assigned_route: "Charging at CHG-WARD" },
+      { id: 5, code: "EV-NGP-05", name: "Wardha Airport Van", vehicle_model: "Tata Ace EV", status: "idle", hub: "Wardha Road", lat: 21.0924, lng: 79.0668, soc_pct: 82.0, soh_pct: 96.0, battery_capacity_kwh: 21.3, max_payload_kg: 600, efficiency_kwh_per_km: 0.165, predicted_range_km: 68.7, degradation_risk_score: 0.16, degradation_risk_category: "low", assigned_route: "Standby at Wardha Road" },
+      { id: 6, code: "EV-NGP-06", name: "Mankapur Ring Runner", vehicle_model: "Switch IeV4", status: "en-route", hub: "Mankapur", lat: 21.1869, lng: 79.0762, soc_pct: 68.0, soh_pct: 93.2, battery_capacity_kwh: 32.2, max_payload_kg: 1750, efficiency_kwh_per_km: 0.245, predicted_range_km: 52.5, degradation_risk_score: 0.25, degradation_risk_category: "low", assigned_route: "MIHAN -> Mankapur" },
+      { id: 7, code: "EV-NGP-07", name: "Ambazari Last-Mile", vehicle_model: "Mahindra Treo Zor", status: "rescue-needed", hub: "Dharampeth", lat: 21.1419, lng: 79.0596, soc_pct: 17.5, soh_pct: 83.4, battery_capacity_kwh: 7.37, max_payload_kg: 550, efficiency_kwh_per_km: 0.088, predicted_range_km: 0.0, degradation_risk_score: 0.65, degradation_risk_category: "high", assigned_route: "CRITICAL SoC near Dharampeth" },
+      { id: 8, code: "EV-NGP-08", name: "MIHAN Feeder B", vehicle_model: "Euler HiLoad EV", status: "idle", hub: "MIHAN", lat: 21.0623, lng: 79.0214, soc_pct: 89.0, soh_pct: 96.8, battery_capacity_kwh: 13.0, max_payload_kg: 688, efficiency_kwh_per_km: 0.115, predicted_range_km: 67.3, degradation_risk_score: 0.14, degradation_risk_category: "low", assigned_route: "Standby at MIHAN" },
+      { id: 9, code: "EV-NGP-09", name: "Sitabuldi Micro Van", vehicle_model: "Mahindra Treo Zor", status: "charging", hub: "Sitabuldi", lat: 21.1418, lng: 79.0846, soc_pct: 39.0, soh_pct: 88.5, battery_capacity_kwh: 7.37, max_payload_kg: 550, efficiency_kwh_per_km: 0.088, predicted_range_km: 12.6, degradation_risk_score: 0.44, degradation_risk_category: "moderate", assigned_route: "Charging at CHG-SITA" },
+      { id: 10, code: "EV-NGP-10", name: "Hingna Freight Heavy", vehicle_model: "Tata Ultra T.7 EV", status: "maintenance", hub: "Hingna MIDC", lat: 21.0977, lng: 78.9888, soc_pct: 61.0, soh_pct: 80.2, battery_capacity_kwh: 62.5, max_payload_kg: 3500, efficiency_kwh_per_km: 0.44, predicted_range_km: 41.8, degradation_risk_score: 0.72, degradation_risk_category: "high", assigned_route: "Thermal BMS inspection" },
+    ];
+    const stations = [
+      { id: 1, code: "CHG-MIHAN", name: "MIHAN Cargo Solar Superhub", hub: "MIHAN", lat: 21.0583, lng: 79.0264, total_ports: 4, available_ports: 2, max_power_kw: 120, solar_capacity_kw: 90, status: "online", tariff_inr_per_kwh: 5.4 },
+      { id: 2, code: "CHG-SITA", name: "Sitabuldi Zero-Mile Express Hub", hub: "Sitabuldi", lat: 21.1458, lng: 79.0806, total_ports: 2, available_ports: 1, max_power_kw: 60, solar_capacity_kw: 35, status: "online", tariff_inr_per_kwh: 5.4 },
+      { id: 3, code: "CHG-HING", name: "Hingna MIDC Industrial Dock", hub: "Hingna MIDC", lat: 21.1017, lng: 78.9838, total_ports: 2, available_ports: 1, max_power_kw: 60, solar_capacity_kw: 70, status: "online", tariff_inr_per_kwh: 5.4 },
+      { id: 4, code: "CHG-WARD", name: "Wardha Road Corridor Station", hub: "Wardha Road", lat: 21.0964, lng: 79.0628, total_ports: 2, available_ports: 2, max_power_kw: 80, solar_capacity_kw: 55, status: "online", tariff_inr_per_kwh: 5.4 },
+      { id: 5, code: "CHG-MANK", name: "Mankapur North Ring Chargers", hub: "Mankapur", lat: 21.1869, lng: 79.0762, total_ports: 2, available_ports: 1, max_power_kw: 45, solar_capacity_kw: 45, status: "online", tariff_inr_per_kwh: 5.4 },
+    ];
+    const deliveries = [
+      { id: 1, code: "ORD-NGP-401", origin_hub: "MIHAN", destination_hub: "Sitabuldi", distance_km: 14.1, payload_kg: 480, priority: "express", deadline_minutes: 55, status: "in-transit", assigned_vehicle_code: "EV-NGP-02", assigned_vehicle_model: "Tata Ace EV", predicted_energy_kwh: 3.12, predicted_final_soc_pct: 59.3, predicted_eta_min: 38.4, actual_energy_kwh: 3.18, decision_explanation: "Active express dispatch along Wardha Rd." },
+      { id: 2, code: "ORD-NGP-402", origin_hub: "MIHAN", destination_hub: "Mankapur", distance_km: 19.2, payload_kg: 920, priority: "normal", deadline_minutes: 75, status: "in-transit", assigned_vehicle_code: "EV-NGP-06", assigned_vehicle_model: "Switch IeV4", predicted_energy_kwh: 6.08, predicted_final_soc_pct: 49.1, predicted_eta_min: 48.2, actual_energy_kwh: 6.19, decision_explanation: "Ring road heavy van dispatch under 20% reserve." },
+      { id: 3, code: "ORD-NGP-403", origin_hub: "Hingna MIDC", destination_hub: "Wardha Road", distance_km: 10.4, payload_kg: 540, priority: "critical", deadline_minutes: 45, status: "pending", assigned_vehicle_code: null, assigned_vehicle_model: null, predicted_energy_kwh: 2.35, predicted_final_soc_pct: 69.0, predicted_eta_min: 28.0, actual_energy_kwh: null, decision_explanation: "Pending optimizer run." },
+    ];
+    const sessions = [
+      { id: 1, vehicle_code: "EV-NGP-04", station_code: "CHG-WARD", hub: "Wardha Road", bay_label: "WARD-DC-01", port_type: "CCS2 80kW", status: "charging", start_hour: 13, target_soc_pct: 85, planned_energy_kwh: 4.3, estimated_cost_inr: 23.2, solar_share_pct: 78, rationale: "Physics fallback solar ToD slot" },
+      { id: 2, vehicle_code: "EV-NGP-07", station_code: "CHG-SITA", hub: "Sitabuldi", bay_label: "RESCUE-FAST-01", port_type: "Emergency DC", status: "scheduled", start_hour: 13, target_soc_pct: 80, planned_energy_kwh: 4.6, estimated_cost_inr: 24.8, solar_share_pct: 48, rationale: "Emergency reserve <20% rescue" },
+    ];
+    const tickets = [
+      { id: 1, vehicle_code: "EV-NGP-10", vehicle_model: "Tata Ultra T.7 EV", issue: "High pack temperature & cycle count thermal check", severity: "high", due_date: "Today 17:00", status: "open" },
+      { id: 2, vehicle_code: "EV-NGP-07", vehicle_model: "Mahindra Treo Zor", issue: "Deep discharge <20% frequency alert", severity: "medium", due_date: "Tomorrow", status: "open" },
+    ];
+    return { vehicles, stations, deliveries, sessions, tickets, simHour: 13, traffic: "moderate", tempC: 37.5 };
   }
 
-  const STATE_KEY = "voltfleet-workspace-v1";
-  const THEME_KEY = "voltfleet-color-scheme";
-
-  const createSeedState = () => ({
-    depotFilter: "all",
-    vehicles: [
-      { id: "EV-204", model: "Ford E-Transit", depot: "Depot A", soc: 86, rangeMi: 126, health: 96, assignment: "Downtown loop", status: "Ready" },
-      { id: "EV-118", model: "Rivian EDV 500", depot: "Depot A", soc: 72, rangeMi: 108, health: 95, assignment: "Northside route", status: "Ready" },
-      { id: "EV-087", model: "Mercedes eSprinter", depot: "Depot C", soc: 48, rangeMi: 74, health: 93, assignment: "Airport express", status: "Charging" },
-      { id: "EV-231", model: "Ford E-Transit", depot: "Depot B", soc: 93, rangeMi: 142, health: 97, assignment: "West district", status: "Ready" },
-      { id: "EV-156", model: "Rivian EDV 500", depot: "Depot B", soc: 80, rangeMi: 119, health: 95, assignment: "Unassigned", status: "Ready" },
-      { id: "EV-142", model: "BrightDrop Zevo 600", depot: "Depot A", soc: 62, rangeMi: 98, health: 94, assignment: "Industrial park", status: "Charging" },
-      { id: "EV-193", model: "Mercedes eSprinter", depot: "Depot B", soc: 34, rangeMi: 52, health: 91, assignment: "Unassigned", status: "Maintenance" },
-      { id: "EV-042", model: "Ford E-Transit", depot: "Depot C", soc: 88, rangeMi: 132, health: 95, assignment: "South corridor", status: "On Route" }
-    ],
-    deliveries: [
-      { id: "R-101", routeName: "Downtown loop", routeCode: "A-12", departure: "08:00 AM", depot: "Depot A", stops: 14, vehicleId: "EV-204", distanceMi: 42, energyKwh: 68, status: "Ready" },
-      { id: "R-102", routeName: "Northside route", routeCode: "B-04", departure: "08:15 AM", depot: "Depot A", stops: 11, vehicleId: "EV-118", distanceMi: 36, energyKwh: 54, status: "Ready" },
-      { id: "R-103", routeName: "Airport express", routeCode: "C-21", departure: "09:00 AM", depot: "Depot C", stops: 8, vehicleId: "EV-087", distanceMi: 58, energyKwh: 82, status: "Charging Hold" },
-      { id: "R-104", routeName: "West district", routeCode: "A-08", departure: "09:15 AM", depot: "Depot B", stops: 16, vehicleId: "EV-231", distanceMi: 51, energyKwh: 76, status: "Ready" },
-      { id: "R-105", routeName: "Riverside drop", routeCode: "D-06", departure: "09:30 AM", depot: "Depot B", stops: 9, vehicleId: "EV-156", distanceMi: 33, energyKwh: 49, status: "Ready" },
-      { id: "R-106", routeName: "South corridor", routeCode: "C-09", departure: "07:30 AM", depot: "Depot C", stops: 12, vehicleId: "EV-042", distanceMi: 44, energyKwh: 65, status: "In Progress" }
-    ],
-    chargingSessions: [
-      { id: "CS-1", vehicleId: "EV-087", model: "Mercedes eSprinter", depot: "Depot C", port: "Port 04", window: "07:00 – 08:15 AM", isOffPeak: false, soc: 48, energyKwh: 32, status: "Charging" },
-      { id: "CS-2", vehicleId: "EV-142", model: "BrightDrop Zevo 600", depot: "Depot A", port: "Port 02", window: "07:30 – 09:00 AM", isOffPeak: false, soc: 62, energyKwh: 28, status: "Charging" },
-      { id: "CS-3", vehicleId: "EV-156", model: "Rivian EDV 500", depot: "Depot B", port: "Port 01", window: "10:00 – 11:20 PM", isOffPeak: true, soc: 80, energyKwh: 18, status: "Scheduled" },
-      { id: "CS-4", vehicleId: "EV-193", model: "Mercedes eSprinter", depot: "Depot B", port: "Port 03", window: "10:30 PM – 12:00 AM", isOffPeak: true, soc: 34, energyKwh: 41, status: "Scheduled" },
-      { id: "CS-5", vehicleId: "EV-204", model: "Ford E-Transit", depot: "Depot A", port: "Port 05", window: "12:15 – 01:00 AM", isOffPeak: true, soc: 86, energyKwh: 12, status: "Scheduled" }
-    ],
-    ports: [
-      { id: "A-01", depot: "Depot A", name: "Port 01", powerKw: 150, status: "Available", vehicleId: "" },
-      { id: "A-02", depot: "Depot A", name: "Port 02", powerKw: 150, status: "In use", vehicleId: "EV-142" },
-      { id: "A-03", depot: "Depot A", name: "Port 03", powerKw: 50, status: "Available", vehicleId: "" },
-      { id: "A-04", depot: "Depot A", name: "Port 04", powerKw: 50, status: "Available", vehicleId: "" },
-      { id: "B-01", depot: "Depot B", name: "Port 01", powerKw: 150, status: "In use", vehicleId: "EV-156" },
-      { id: "B-02", depot: "Depot B", name: "Port 02", powerKw: 150, status: "Available", vehicleId: "" },
-      { id: "B-03", depot: "Depot B", name: "Port 03", powerKw: 50, status: "In use", vehicleId: "EV-193" },
-      { id: "B-06", depot: "Depot B", name: "Port 06", powerKw: 150, status: "Offline", vehicleId: "" },
-      { id: "C-01", depot: "Depot C", name: "Port 01", powerKw: 150, status: "Available", vehicleId: "" },
-      { id: "C-02", depot: "Depot C", name: "Port 02", powerKw: 50, status: "Available", vehicleId: "" },
-      { id: "C-03", depot: "Depot C", name: "Port 03", powerKw: 50, status: "Available", vehicleId: "" },
-      { id: "C-04", depot: "Depot C", name: "Port 04", powerKw: 150, status: "In use", vehicleId: "EV-087" }
-    ],
-    maintenance: [
-      { id: "WO-301", item: "EV-193", sub: "Mercedes eSprinter", type: "Vehicle", depot: "Depot B", issue: "Scheduled battery inspection", due: "Today", assignee: "Depot team", priority: "High", status: "Open" },
-      { id: "WO-302", item: "Depot B · Port 06", sub: "150 kW DC Fast Charger", type: "Charger", depot: "Depot B", issue: "OCPP communication fault", due: "Today", assignee: "Electrical team", priority: "High", status: "Open" },
-      { id: "WO-303", item: "EV-042", sub: "Ford E-Transit", type: "Vehicle", depot: "Depot C", issue: "Tire rotation & brake check", due: "In 2 days", assignee: "Depot team", priority: "Normal", status: "Open" },
-      { id: "WO-304", item: "EV-116", sub: "Rivian EDV 500", type: "Vehicle", depot: "Depot A", issue: "Routine 20,000-mile inspection", due: "Next week", assignee: "Service partner", priority: "Scheduled", status: "Open" }
-    ],
-    energyDays: [
-      { day: "Mon", current: 1525, previous: 1825, offPeakPct: 64 },
-      { day: "Tue", current: 1800, previous: 1625, offPeakPct: 68 },
-      { day: "Wed", current: 1700, previous: 2050, offPeakPct: 71 },
-      { day: "Thu", current: 1375, previous: 1850, offPeakPct: 74 },
-      { day: "Fri", current: 1900, previous: 2250, offPeakPct: 69 },
-      { day: "Sat", current: 1150, previous: 1425, offPeakPct: 78 },
-      { day: "Sun", current: 775, previous: 1050, offPeakPct: 82 }
-    ]
-  });
-
-  const loadState = () => {
-    try {
-      const raw = localStorage.getItem(STATE_KEY);
-      if (!raw) return createSeedState();
-      const parsed = JSON.parse(raw);
-      if (!parsed || !Array.isArray(parsed.vehicles) || !Array.isArray(parsed.deliveries)) {
-        return createSeedState();
-      }
-      return { ...createSeedState(), ...parsed };
-    } catch {
-      return createSeedState();
-    }
-  };
-
-  let state = loadState();
-  const saveState = () => {
-    try {
-      localStorage.setItem(STATE_KEY, JSON.stringify(state));
-    } catch {}
-  };
-
-  // SVG Icon Helper
-  const iconSvg = (name) => {
-    const paths = {
-      check: '<path d="M20 6 9 17l-5-5"/>',
-      bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>',
-      alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
-      clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
-      route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>'
-    };
-    return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths[name] || paths.check}</svg>`;
-  };
-
-  const badgeHtml = (status) => {
-    const map = {
-      "Ready": ["badge-ready", "check"],
-      "Completed": ["badge-ready", "check"],
-      "Resolved": ["badge-ready", "check"],
-      "Available": ["badge-ready", "check"],
-      "Charging": ["badge-charging", "bolt"],
-      "Scheduled": ["badge-charging", "clock"],
-      "In Progress": ["badge-charging", "route"],
-      "On Route": ["badge-charging", "route"],
-      "In use": ["badge-charging", "bolt"],
-      "Normal": ["badge-charging", "clock"],
-      "Charging Hold": ["badge-warning", "alert"],
-      "Maintenance": ["badge-warning", "alert"],
-      "Offline": ["badge-danger", "alert"],
-      "High": ["badge-danger", "alert"],
-      "Open": ["badge-warning", "alert"]
-    };
-    const [cls, ic] = map[status] || ["badge-neutral", "clock"];
-    return `<span class="status-badge ${cls}">${iconSvg(ic)}<span>${escapeHtml(status)}</span></span>`;
-  };
-
-  const escapeHtml = (val) =>
-    String(val ?? "")
+  /* -------------------- Shared Utilities -------------------- */
+  function escapeHtml(val) {
+    return String(val ?? "")
       .replaceAll("&", "&amp;")
       .replaceAll("<", "&lt;")
       .replaceAll(">", "&gt;")
-      .replaceAll('"', "&quot;");
-
-  const filterByDepot = (items) =>
-    state.depotFilter === "all" ? items : items.filter((item) => item.depot === state.depotFilter);
-
-  // Toast Announcer
-  let toastEl = document.getElementById("vf-toast");
-  if (!toastEl) {
-    toastEl = document.createElement("div");
-    toastEl.id = "vf-toast";
-    toastEl.className = "vf-toast";
-    toastEl.setAttribute("role", "status");
-    toastEl.setAttribute("aria-live", "polite");
-    toastEl.hidden = true;
-    document.body.append(toastEl);
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
   }
-  let toastTimer;
-  const showToast = (msg) => {
-    toastEl.textContent = msg;
-    toastEl.hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toastEl.hidden = true;
+
+  function statusBadgeClass(label) {
+    const k = String(label || "").toLowerCase();
+    if (["idle", "ready", "online", "completed", "resolved", "low", "healthy", "nominal"].some((w) => k.includes(w))) {
+      return "badge-ready";
+    }
+    if (["charging", "scheduled", "en-route", "in-transit", "assigned", "moderate"].some((w) => k.includes(w))) {
+      return "badge-charging";
+    }
+    if (["critical", "rescue", "fault", "infeasible", "high", "offline", "attention"].some((w) => k.includes(w))) {
+      return "badge-critical";
+    }
+    return "badge-warning";
+  }
+
+  function showToast(msg) {
+    let el = document.getElementById("vf-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "vf-toast";
+      el.className = "vf-toast";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => {
+      el.hidden = true;
     }, 3600);
-  };
+  }
 
-  // Current Date Display
-  const dateString = new Date().toLocaleDateString(undefined, {
-    weekday: "long",
-    month: "short",
-    day: "numeric",
-    year: "numeric"
-  });
-  document.querySelectorAll("[data-current-date]").forEach((el) => {
-    el.textContent = dateString;
-  });
+  function updateApiPill() {
+    const pill = document.getElementById("ml-api-pill");
+    const retry = document.getElementById("btn-retry-api");
+    if (!pill) return;
+    pill.classList.remove("is-online", "is-fallback");
+    if (appState.loading) {
+      pill.textContent = "Connecting ML API...";
+      if (retry) retry.hidden = true;
+    } else if (appState.online) {
+      const count = appState.summary?.ml_status?.models?.filter((m) => m.available).length ?? 5;
+      pill.textContent = `ML API Live (${count}/5 Models)`;
+      pill.classList.add("is-online");
+      if (retry) retry.hidden = true;
+    } else {
+      pill.textContent = "Physics Fallback (Backend Offline)";
+      pill.classList.add("is-fallback");
+      if (retry) retry.hidden = false;
+    }
+  }
 
-  // Two-state Theme Toggle (dark-mode-toggle guide)
-  const colorMeta = document.querySelector('meta[name="color-scheme"]');
-  const themeButtons = document.querySelectorAll("[data-theme-toggle]");
-  const systemDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
-  const getSystemScheme = () => (systemDarkQuery.matches ? "dark" : "light");
-  const getRenderedScheme = () => {
-    const c = colorMeta?.getAttribute("content") || "light dark";
-    return c === "light" || c === "dark" ? c : getSystemScheme();
-  };
-  const syncThemeButtons = (val) => {
-    const next = val === "light" || val === "dark" ? val : "light dark";
-    colorMeta?.setAttribute("content", next);
-    const label = getRenderedScheme() === "dark" ? "Switch to light theme" : "Switch to dark theme";
-    themeButtons.forEach((btn) => {
-      btn.setAttribute("aria-label", label);
-      btn.setAttribute("title", label);
+  let _apiProbePromise = null;
+
+  async function resolveApiBase() {
+    if (appState.apiBase !== null) return appState.apiBase;
+    if (_apiProbePromise) return _apiProbePromise;
+    _apiProbePromise = (async () => {
+      for (const candidate of API_CANDIDATES) {
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 1800);
+          const res = await fetch(`${candidate}/health`, { signal: ctrl.signal });
+          clearTimeout(timer);
+          if (res.ok) {
+            appState.apiBase = candidate;
+            appState.online = true;
+            return candidate;
+          }
+        } catch {}
+      }
+      appState.online = false;
+      return null;
+    })().finally(() => {
+      _apiProbePromise = null;
     });
-  };
-  syncThemeButtons(colorMeta?.getAttribute("content"));
-  themeButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const target = getRenderedScheme() === "dark" ? "light" : "dark";
-      try {
-        if (target === getSystemScheme()) {
-          localStorage.removeItem(THEME_KEY);
-          syncThemeButtons("light dark");
-        } else {
-          localStorage.setItem(THEME_KEY, target);
-          syncThemeButtons(target);
-        }
-      } catch {
-        syncThemeButtons(target === getSystemScheme() ? "light dark" : target);
+    return _apiProbePromise;
+  }
+
+  async function probeAndRequest(path, options = {}) {
+    const base = await resolveApiBase();
+    if (base === null) {
+      throw new Error("FastAPI backend unreachable");
+    }
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const res = await fetch(`${base}${path}`, {
+        ...options,
+        signal: ctrl.signal,
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+      });
+      clearTimeout(timer);
+      if (!res.ok) {
+        let errDetail = `HTTP ${res.status}`;
+        try {
+          const body = await res.json();
+          if (body?.detail) errDetail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
+        } catch {}
+        throw new Error(errDetail);
       }
+      appState.online = true;
+      return await res.json();
+    } catch (err) {
+      clearTimeout(timer);
+      if (err.name === "AbortError" || err.message?.includes("Failed to fetch")) {
+        appState.online = false;
+        appState.apiBase = null;
+      }
+      throw err;
+    }
+  }
+
+  /* -------------------- Chrome & Layout Helpers -------------------- */
+  function initThemeAndChrome() {
+    document.querySelectorAll("[data-current-date]").forEach((el) => {
+      el.textContent = new Date().toLocaleDateString("en-IN", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
     });
-  });
-  window.addEventListener("storage", (e) => {
-    if (e.key === THEME_KEY) syncThemeButtons(e.newValue);
-  });
-  systemDarkQuery.addEventListener("change", () => syncThemeButtons(colorMeta?.getAttribute("content")));
 
-  // Mobile Slide-Over Drawer (navigation-drawer guide: popover="manual" + inert on main)
-  const sidebar = document.getElementById("app-sidebar");
-  const openDrawerBtn = document.getElementById("drawer-open");
-  const closeDrawerBtn = document.getElementById("drawer-close");
-  const scroller = sidebar?.querySelector(".sidebar-scroller");
-  const sheet = sidebar?.querySelector(".sidebar-sheet");
-  const mainContent = document.getElementById("main-workspace");
-  const narrowMedia = window.matchMedia("(max-width: 960px)");
+    document.querySelectorAll("[data-theme-toggle]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const meta = document.querySelector('meta[name="color-scheme"]');
+        const curr = meta?.getAttribute("content") || "light dark";
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const next = curr === "dark" || (curr === "light dark" && prefersDark) ? "light" : "dark";
+        meta?.setAttribute("content", next);
+        try {
+          localStorage.setItem(THEME_STORAGE, next);
+        } catch {}
+      });
+    });
 
-  if (sidebar && openDrawerBtn && closeDrawerBtn && scroller && sheet && mainContent) {
-    let drawerOpenState = false;
-
-    const closeDrawer = () => {
-      if (!narrowMedia.matches || !drawerOpenState) return;
-      scroller.scrollTo({ left: scroller.offsetWidth, behavior: "auto" });
-    };
-
-    const finalizeDrawerClose = () => {
-      if (!sidebar.hasAttribute("aria-modal")) return;
-      try { sidebar.hidePopover(); } catch {}
-      mainContent.inert = false;
-      sidebar.removeAttribute("aria-modal");
-      openDrawerBtn.setAttribute("aria-expanded", "false");
-      drawerOpenState = false;
-      openDrawerBtn.focus();
-    };
-
-    const openDrawer = async () => {
-      if (!narrowMedia.matches) return;
-      try { sidebar.showPopover(); } catch {}
-      mainContent.inert = true;
-      sidebar.setAttribute("aria-modal", "true");
-      openDrawerBtn.setAttribute("aria-expanded", "true");
-      drawerOpenState = true;
-      if (!CSS.supports("scroll-initial-target", "nearest")) {
-        scroller.scrollTo({ left: scroller.offsetWidth, behavior: "instant" });
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      }
-      scroller.scrollTo({ left: 0, behavior: "auto" });
-      closeDrawerBtn.focus({ preventScroll: true });
-    };
-
-    const syncDrawerMode = () => {
-      if (narrowMedia.matches) {
-        sidebar.setAttribute("popover", "manual");
-        sidebar.setAttribute("role", "dialog");
-        sidebar.setAttribute("aria-label", "Navigation menu");
-      } else {
-        if (sidebar.matches(":popover-open")) {
-          try { sidebar.hidePopover(); } catch {}
-        }
-        sidebar.removeAttribute("popover");
-        sidebar.removeAttribute("role");
-        sidebar.removeAttribute("aria-modal");
-        sidebar.setAttribute("aria-label", "Workspace navigation");
-        mainContent.inert = false;
-        drawerOpenState = false;
-        openDrawerBtn.setAttribute("aria-expanded", "false");
-      }
-    };
-
-    syncDrawerMode();
-    narrowMedia.addEventListener("change", syncDrawerMode);
-
-    if (!CSS.supports("animation-timeline: scroll()")) {
-      scroller.addEventListener("scroll", () => {
-        if (!narrowMedia.matches || !sheet.offsetWidth) return;
-        const ratio = Math.max(0, Math.min(1, 1 - scroller.scrollLeft / sheet.offsetWidth));
-        sidebar.style.setProperty("--drawer-backdrop", String(ratio));
+    const sidebar = document.getElementById("app-sidebar");
+    const openBtn = document.getElementById("drawer-open");
+    const closeBtn = document.getElementById("drawer-close");
+    if (sidebar && openBtn) {
+      openBtn.addEventListener("click", () => {
+        sidebar.classList.add("is-open");
+        openBtn.setAttribute("aria-expanded", "true");
+        closeBtn?.focus();
+      });
+      closeBtn?.addEventListener("click", () => {
+        sidebar.classList.remove("is-open");
+        openBtn.setAttribute("aria-expanded", "false");
+        openBtn.focus();
       });
     }
 
-    const visibleThreshold = 0.02;
-    const obs = new IntersectionObserver(
-      (entries) => {
-        if (!narrowMedia.matches) return;
-        const entry = entries.at(-1);
-        if (entry.intersectionRatio < visibleThreshold) finalizeDrawerClose();
-      },
-      { root: sidebar, threshold: [visibleThreshold, 1] }
-    );
-    obs.observe(sheet);
+    const depotSelect = document.getElementById("depot-filter");
+    if (depotSelect) {
+      try {
+        const saved = localStorage.getItem(DEPOT_STORAGE);
+        if (saved && [...depotSelect.options].some((o) => o.value === saved)) {
+          appState.depotScope = saved;
+          depotSelect.value = saved;
+        }
+      } catch {}
+      depotSelect.addEventListener("change", () => {
+        appState.depotScope = depotSelect.value;
+        try {
+          localStorage.setItem(DEPOT_STORAGE, depotSelect.value);
+        } catch {}
+        renderActivePage();
+      });
+    }
 
-    openDrawerBtn.addEventListener("click", openDrawer);
-    closeDrawerBtn.addEventListener("click", closeDrawer);
-    sidebar.addEventListener("click", (e) => {
-      if (narrowMedia.matches && !sheet.contains(e.target)) closeDrawer();
+    document.getElementById("btn-retry-api")?.addEventListener("click", () => {
+      appState.apiBase = null;
+      loadBackendData(true);
     });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && narrowMedia.matches && drawerOpenState) closeDrawer();
-    });
-  }
 
-  // Fallback for dialog[closedby="any"] (light-dismiss-a-dialog guide)
-  if (!("closedBy" in HTMLDialogElement.prototype)) {
-    document.querySelectorAll('dialog[closedby="any"]').forEach((dialog) => {
-      let pressedOutside = false;
-      const outside = (e) => {
-        const r = dialog.getBoundingClientRect();
-        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-      };
-      dialog.addEventListener("pointerdown", (e) => { pressedOutside = outside(e); });
-      dialog.addEventListener("pointerup", (e) => {
-        if (pressedOutside && outside(e)) dialog.close();
+    document.querySelectorAll("[data-reset-demo]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (appState.online) {
+          try {
+            await probeAndRequest("/api/simulation/reset", { method: "POST" });
+            showToast("Nagpur 10-EV baseline scenario reset in SQLite.");
+            await loadBackendData(false);
+            return;
+          } catch {}
+        }
+        try {
+          localStorage.removeItem(OFFLINE_CACHE_KEY);
+        } catch {}
+        hydrateFallback();
+        renderActivePage();
+        showToast("Physics fallback scenario reset.");
       });
     });
+
+    initDialogs();
+    initTableSort();
   }
 
-  // Reset returnValue on dialog close
-  document.querySelectorAll("dialog").forEach((dialog) => {
-    dialog.addEventListener("close", () => {
-      dialog.returnValue = "";
+  function initDialogs() {
+    document.querySelectorAll("[data-open-dialog]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const dlg = document.getElementById(btn.getAttribute("data-open-dialog"));
+        if (dlg && typeof dlg.showModal === "function") dlg.showModal();
+      });
     });
-  });
-
-  // Wire Depot Filter Selector
-  const depotSelect = document.getElementById("depot-filter");
-  if (depotSelect) {
-    depotSelect.value = state.depotFilter;
-    depotSelect.addEventListener("change", () => {
-      state.depotFilter = depotSelect.value;
-      saveState();
-      renderCurrentPage();
-      showToast(state.depotFilter === "all" ? "Showing all depots" : `Filtered to ${state.depotFilter}`);
+    document.querySelectorAll("[data-close-dialog]").forEach((btn) => {
+      btn.addEventListener("click", () => btn.closest("dialog")?.close());
     });
   }
 
-  // Reset Demo Data Buttons
-  document.querySelectorAll("[data-reset-demo]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state = createSeedState();
-      saveState();
-      if (depotSelect) depotSelect.value = state.depotFilter;
-      renderCurrentPage();
-      showToast("Demo fleet data restored to initial state.");
-    });
-  });
+  function initTableSort() {
+    document.addEventListener("click", (event) => {
+      const btn = event.target.closest('button[command="--sort"]');
+      if (!btn) return;
+      const table = document.getElementById(btn.getAttribute("commandfor"));
+      const th = btn.closest("th");
+      const tbody = table?.querySelector("tbody");
+      if (!table || !th || !tbody) return;
 
-  // Notifications Popover
-  const renderNotifications = () => {
+      const headers = [...th.parentElement.children];
+      const colIdx = headers.indexOf(th);
+      const dataType = th.dataset.type || "text";
+      const asc = th.getAttribute("aria-sort") !== "ascending";
+      headers.forEach((h) => h.removeAttribute("aria-sort"));
+      th.setAttribute("aria-sort", asc ? "ascending" : "descending");
+
+      const rows = [...tbody.rows].sort((a, b) => {
+        const ta = (a.cells[colIdx]?.textContent || "").trim();
+        const tb = (b.cells[colIdx]?.textContent || "").trim();
+        if (dataType === "number") {
+          const na = parseFloat(ta.replace(/[^\d.-]/g, "")) || 0;
+          const nb = parseFloat(tb.replace(/[^\d.-]/g, "")) || 0;
+          return asc ? na - nb : nb - na;
+        }
+        return asc ? ta.localeCompare(tb) : tb.localeCompare(ta);
+      });
+      rows.forEach((r) => tbody.appendChild(r));
+    });
+  }
+
+  function initFilterGroup(groupId, onChange) {
+    const group = document.getElementById(groupId);
+    if (!group) return;
+    group.addEventListener("click", (event) => {
+      const btn = event.target.closest("button[data-filter], button[data-range]");
+      if (!btn) return;
+      group.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false"));
+      btn.setAttribute("aria-pressed", "true");
+      onChange(btn.dataset.filter || btn.dataset.range || "all");
+    });
+  }
+
+  /* -------------------- Data Synchronization -------------------- */
+  function hydrateFallback() {
+    let cached = null;
+    try {
+      cached = JSON.parse(localStorage.getItem(OFFLINE_CACHE_KEY) || "null");
+    } catch {}
+    const seed = cached || createOfflineSeed();
+    appState.vehicles = seed.vehicles;
+    appState.stations = seed.stations;
+    appState.deliveries = seed.deliveries;
+    appState.sessions = seed.sessions;
+    appState.tickets = seed.tickets;
+
+    const ready = appState.vehicles.filter((v) => ["idle", "en-route", "charging"].includes(v.status)).length;
+    const avgSoc = appState.vehicles.reduce((s, v) => s + v.soc_pct, 0) / Math.max(1, appState.vehicles.length);
+    const avgSoh = appState.vehicles.reduce((s, v) => s + v.soh_pct, 0) / Math.max(1, appState.vehicles.length);
+    const totalPorts = appState.stations.reduce((s, st) => s + st.total_ports, 0);
+    const availPorts = appState.stations.reduce((s, st) => s + (st.status === "online" ? st.available_ports : 0), 0);
+    const rescues = appState.vehicles
+      .filter((v) => v.soc_pct < 20 || v.status === "rescue-needed")
+      .map((v) => ({
+        vehicle_code: v.code,
+        vehicle_name: v.name,
+        current_soc_pct: v.soc_pct,
+        current_hub: v.hub,
+        vehicle_lat: v.lat,
+        vehicle_lng: v.lng,
+        rescue_station: {
+          station_code: "CHG-SITA",
+          station_name: "Sitabuldi Zero-Mile Express Hub",
+          station_lat: 21.1458,
+          station_lng: 79.0806,
+          rescue_distance_km: 2.8,
+        },
+        severity: "critical",
+      }));
+
+    appState.summary = {
+      kpis: {
+        total_vehicles: appState.vehicles.length,
+        ready_vehicles: ready,
+        avg_soc_pct: Number(avgSoc.toFixed(1)),
+        avg_soh_pct: Number(avgSoh.toFixed(1)),
+        total_ports: totalPorts,
+        available_ports: availPorts,
+        occupied_ports: Math.max(0, totalPorts - availPorts),
+        total_predicted_kwh: 139.4,
+        total_simulated_kwh: 142.8,
+        optimization_savings_inr: 347.5,
+        optimization_savings_pct: 28.0,
+        co2_avoided_kg: 118.4,
+        deliveries_completed: 14,
+      },
+      environment: {
+        sim_hour: seed.simHour || 13,
+        time_label: `${String(seed.simHour || 13).padStart(2, "0")}:00 IST (Physics Fallback)`,
+        traffic_level: seed.traffic || "moderate",
+        ambient_temp_c: seed.tempC || 37.5,
+        solar_generation_kw: 185.0,
+        tariff_inr_per_kwh: 5.4,
+      },
+      charging_forecast: { predicted_charging_load_kw: 54.0, source: "physics_fallback" },
+      predicted_vs_actual: [
+        { delivery_code: "ORD-NGP-401", corridor: "MIHAN -> Sitabuldi", predicted_kwh: 3.12, simulated_actual_kwh: 3.18 },
+        { delivery_code: "ORD-NGP-402", corridor: "MIHAN -> Mankapur", predicted_kwh: 6.08, simulated_actual_kwh: 6.19 },
+      ],
+      alerts: rescues.map((r) => ({
+        level: "critical",
+        vehicle_code: r.vehicle_code,
+        message: `${r.vehicle_code} at ${r.current_soc_pct}% SoC (<20% reserve) near ${r.current_hub}`,
+      })),
+      rescue_paths: rescues,
+    };
+  }
+
+  function saveOfflineState() {
+    if (appState.online) return;
+    try {
+      localStorage.setItem(
+        OFFLINE_CACHE_KEY,
+        JSON.stringify({
+          vehicles: appState.vehicles,
+          stations: appState.stations,
+          deliveries: appState.deliveries,
+          sessions: appState.sessions,
+          tickets: appState.tickets,
+          simHour: appState.summary?.environment?.sim_hour || 13,
+          traffic: appState.summary?.environment?.traffic_level || "moderate",
+          tempC: appState.summary?.environment?.ambient_temp_c || 37.5,
+        })
+      );
+    } catch {}
+  }
+
+  async function loadBackendData(showStatusToast = false) {
+    appState.loading = true;
+    updateApiPill();
+    try {
+      const [summary, vehRes, delRes, stRes, sessRes, maintRes] = await Promise.all([
+        probeAndRequest("/api/analytics/summary"),
+        probeAndRequest("/api/vehicles"),
+        probeAndRequest("/api/deliveries"),
+        probeAndRequest("/api/charging/stations"),
+        probeAndRequest("/api/charging/sessions"),
+        probeAndRequest("/api/maintenance"),
+      ]);
+      appState.summary = summary;
+      appState.vehicles = vehRes.vehicles || [];
+      appState.deliveries = delRes.deliveries || [];
+      appState.stations = stRes.stations || [];
+      appState.sessions = sessRes.sessions || [];
+      appState.tickets = maintRes.tickets || [];
+
+      if (page === "analytics") {
+        try {
+          appState.mlMetrics = await probeAndRequest("/api/ml/model-metrics");
+        } catch {}
+      }
+      if (page === "charging") {
+        try {
+          appState.chargingPlan = await probeAndRequest("/api/charging/schedule/optimize", { method: "POST" });
+          const freshSess = await probeAndRequest("/api/charging/sessions");
+          appState.sessions = freshSess.sessions || appState.sessions;
+        } catch {}
+      }
+      if (page === "reports") {
+        try {
+          appState.reports = await probeAndRequest("/api/analytics/reports");
+        } catch {}
+      }
+
+      appState.loading = false;
+      updateApiPill();
+      renderActivePage();
+      if (showStatusToast) showToast("Connected to live VoltRoute FastAPI & ML backend.");
+    } catch {
+      appState.online = false;
+      appState.loading = false;
+      updateApiPill();
+      hydrateFallback();
+      renderActivePage();
+      if (showStatusToast) showToast("FastAPI offline — switched to labeled Physics Fallback mode.");
+    }
+  }
+
+  /* -------------------- Shared Rendering Helpers -------------------- */
+  function scopedVehicles() {
+    if (appState.depotScope === "all") return appState.vehicles;
+    return appState.vehicles.filter((v) => v.hub === appState.depotScope);
+  }
+
+  function scopedDeliveries() {
+    if (appState.depotScope === "all") return appState.deliveries;
+    return appState.deliveries.filter(
+      (d) => d.origin_hub === appState.depotScope || d.destination_hub === appState.depotScope
+    );
+  }
+
+  function renderNotifications() {
     const list = document.getElementById("notifications-list");
     const dot = document.getElementById("notif-dot");
     if (!list) return;
-
-    const openIssues = state.maintenance.filter((m) => m.status === "Open");
-    const lowVehicles = state.vehicles.filter((v) => v.soc < 55);
-    const items = [
-      ...openIssues.map((m) => ({
-        title: `${m.item} — ${m.priority} priority`,
-        detail: m.issue,
-        href: "maintenance.html",
-        action: "Open Maintenance"
-      })),
-      ...lowVehicles.map((v) => ({
-        title: `${v.id} at ${v.soc}% battery`,
-        detail: `${v.model} (${v.depot}) · ${v.status}`,
-        href: "charging.html",
-        action: "View Charging"
-      }))
-    ];
-
-    if (dot) dot.hidden = items.length === 0;
+    const alerts = appState.summary?.alerts || [];
+    if (dot) dot.style.display = alerts.length ? "block" : "none";
     list.replaceChildren();
-    if (!items.length) {
+    if (!alerts.length) {
       const li = document.createElement("li");
       li.className = "notif-item";
-      li.innerHTML = "<strong>All clear</strong><p>No open maintenance alerts or low-battery warnings.</p>";
-      list.append(li);
+      li.textContent = "All Nagpur EVs operating above 20% safety reserve.";
+      list.appendChild(li);
       return;
     }
-
-    items.slice(0, 6).forEach((item) => {
+    alerts.forEach((a) => {
       const li = document.createElement("li");
       li.className = "notif-item";
-      li.innerHTML = `<strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.detail)}</p><a href="${item.href}">${escapeHtml(item.action)}</a>`;
-      list.append(li);
+      const strong = document.createElement("strong");
+      strong.textContent = `${a.vehicle_code || "Alert"} (${String(a.level || "info").toUpperCase()})`;
+      const p = document.createElement("p");
+      p.textContent = a.message;
+      li.append(strong, p);
+      list.appendChild(li);
     });
-  };
+  }
 
-  // Sortable Table Engine (sortable-table guide)
-  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
-  const initSortableTable = (table, statusEl) => {
-    if (!table || table.dataset.sortWired) return;
-    table.dataset.sortWired = "true";
-
-    const sortBy = (button) => {
-      const th = button.closest("th");
-      const tbody = table.tBodies[0];
-      if (!th || !tbody) return;
-
-      const dir = th.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
-      for (const cell of table.tHead.rows[0].cells) cell.removeAttribute("aria-sort");
-      th.setAttribute("aria-sort", dir);
-
-      const index = th.cellIndex;
-      const type = th.dataset.type || "text";
-      const factor = dir === "ascending" ? 1 : -1;
-
-      const rows = [...tbody.rows].sort((a, b) => {
-        const va = a.cells[index].dataset.value ?? a.cells[index].textContent.trim();
-        const vb = b.cells[index].dataset.value ?? b.cells[index].textContent.trim();
-        return factor * (type === "number" ? Number(va) - Number(vb) : collator.compare(va, vb));
-      });
-
-      const applyOrder = () => {
-        rows.forEach((row) => {
-          if (typeof tbody.moveBefore === "function") tbody.moveBefore(row, null);
-          else tbody.appendChild(row);
-        });
-      };
-
-      if (typeof table.startViewTransition === "function") {
-        table.startViewTransition(applyOrder);
-      } else {
-        applyOrder();
-      }
-
-      if (statusEl) {
-        statusEl.textContent = `Sorted by ${button.textContent.trim()}, ${dir}, ${rows.length} rows`;
-      }
-    };
-
-    table.addEventListener("command", (e) => {
-      if (e.command === "--sort") sortBy(e.source);
-    });
-
-    if (!("commandForElement" in HTMLButtonElement.prototype)) {
-      table.tHead?.querySelectorAll('button[command="--sort"]').forEach((btn) => {
-        btn.addEventListener("click", () => sortBy(btn));
-      });
-    }
-  };
-
-  // CSV & JSON Download Helpers
-  const downloadFile = (filename, content, mime) => {
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  };
-
-  const toCsv = (headers, rows) => {
-    const esc = (v) => `"${String(v ?? "").replaceAll('"', '""')}"`;
-    return [headers.map(esc).join(","), ...rows.map((r) => r.map(esc).join(","))].join("\r\n");
-  };
-
-  const exportDataset = (kind, format = "csv") => {
-    const datasets = {
-      fleet: {
-        name: "voltfleet-roster",
-        headers: ["Vehicle ID", "Model", "Depot", "Battery SoC (%)", "Est. Range (mi)", "Battery Health (%)", "Assignment", "Status"],
-        rows: filterByDepot(state.vehicles).map((v) => [v.id, v.model, v.depot, v.soc, v.rangeMi, v.health, v.assignment, v.status]),
-        raw: filterByDepot(state.vehicles)
-      },
-      deliveries: {
-        name: "voltfleet-deliveries",
-        headers: ["Route", "Code", "Departure", "Depot", "Stops", "Vehicle", "Distance (mi)", "Est. Energy (kWh)", "Status"],
-        rows: filterByDepot(state.deliveries).map((d) => [d.routeName, d.routeCode, d.departure, d.depot, d.stops, d.vehicleId, d.distanceMi, d.energyKwh, d.status]),
-        raw: filterByDepot(state.deliveries)
-      },
-      charging: {
-        name: "voltfleet-charging",
-        headers: ["Vehicle", "Model", "Depot", "Port", "Window", "Off-Peak", "Battery SoC (%)", "Energy (kWh)", "Status"],
-        rows: filterByDepot(state.chargingSessions).map((c) => [c.vehicleId, c.model, c.depot, c.port, c.window, c.isOffPeak ? "Yes" : "No", c.soc, c.energyKwh, c.status]),
-        raw: filterByDepot(state.chargingSessions)
-      },
-      maintenance: {
-        name: "voltfleet-maintenance",
-        headers: ["Item", "Details", "Type", "Depot", "Issue", "Due", "Assignee", "Priority", "Status"],
-        rows: filterByDepot(state.maintenance).map((m) => [m.item, m.sub, m.type, m.depot, m.issue, m.due, m.assignee, m.priority, m.status]),
-        raw: filterByDepot(state.maintenance)
-      }
-    };
-    const ds = datasets[kind] || datasets.fleet;
-    if (format === "json") {
-      downloadFile(`${ds.name}.json`, JSON.stringify(ds.raw, null, 2), "application/json");
-      showToast(`Exported ${ds.name}.json`);
-    } else {
-      downloadFile(`${ds.name}.csv`, toCsv(ds.headers, ds.rows), "text/csv;charset=utf-8");
-      showToast(`Exported ${ds.name}.csv`);
-    }
-  };
-
-  document.querySelectorAll("[data-export]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      exportDataset(btn.dataset.export, btn.dataset.format || "csv");
-    });
-  });
-
-  // Render Bar Chart Helper
-  const renderEnergyChart = (containerId, totalId, mode = "week") => {
-    const container = document.getElementById(containerId);
-    const totalEl = document.getElementById(totalId);
+  function renderBarChart(container, series) {
     if (!container) return;
-
-    const multiplier = mode === "month" ? 4.1 : 1;
-    const maxVal = Math.max(...state.energyDays.map((d) => Math.max(d.current, d.previous) * multiplier));
-    const sum = Math.round(state.energyDays.reduce((acc, d) => acc + d.current * multiplier, 0));
-    if (totalEl) totalEl.textContent = sum.toLocaleString();
-
     container.replaceChildren();
-    state.energyDays.forEach((d) => {
-      const currVal = Math.round(d.current * multiplier);
-      const prevVal = Math.round(d.previous * multiplier);
-      const currPct = Math.round((currVal / maxVal) * 100);
-      const prevPct = Math.round((prevVal / maxVal) * 100);
-
+    const maxVal = Math.max(10, ...series.flatMap((s) => [s.current, s.previous]));
+    series.forEach((item) => {
       const col = document.createElement("div");
       col.className = "bar-col";
-      col.innerHTML = `
-        <div class="bar-pair" title="${d.day}: ${currVal.toLocaleString()} kWh vs ${prevVal.toLocaleString()} kWh prior">
-          <span class="bar-track bar-prev" style="block-size:${prevPct}%"></span>
-          <span class="bar-track bar-curr" style="block-size:${currPct}%"></span>
-        </div>
-        <span class="bar-label">${d.day}</span>
-      `;
-      container.append(col);
+      const pair = document.createElement("div");
+      pair.className = "bar-pair";
+      const prevBar = document.createElement("div");
+      prevBar.className = "bar-track bar-prev";
+      prevBar.style.blockSize = `${Math.max(10, (item.previous / maxVal) * 100)}%`;
+      prevBar.title = `Predicted / Prior: ${item.previous} kWh`;
+      const currBar = document.createElement("div");
+      currBar.className = "bar-track bar-curr";
+      currBar.style.blockSize = `${Math.max(10, (item.current / maxVal) * 100)}%`;
+      currBar.title = `Simulated / Actual: ${item.current} kWh`;
+      pair.append(prevBar, currBar);
+      const lbl = document.createElement("div");
+      lbl.className = "bar-label";
+      lbl.textContent = item.label;
+      col.append(pair, lbl);
+      container.appendChild(col);
     });
-  };
+  }
 
-  // Page Controllers
-  const page = document.body.dataset.page || "";
+  /* -------------------- Page Renderers -------------------- */
+  function renderOverview() {
+    const s = appState.summary || {};
+    const k = s.kpis || {};
+    const env = s.environment || {};
+    const ve = scopedVehicles();
+    const delivs = scopedDeliveries();
 
-  const renderOverview = () => {
-    const vehicles = filterByDepot(state.vehicles);
-    const deliveries = filterByDepot(state.deliveries);
-    const ports = filterByDepot(state.ports);
-    const readyCount = vehicles.filter((v) => v.status === "Ready" || v.status === "On Route").length;
-    const avgSoc = vehicles.length ? (vehicles.reduce((s, v) => s + v.soc, 0) / vehicles.length).toFixed(1) : "0.0";
-    const totalEnergy = deliveries.reduce((s, d) => s + d.energyKwh, 0);
-    const availPorts = ports.filter((p) => p.status === "Available").length;
-    const inUsePorts = ports.filter((p) => p.status === "In use").length;
-    const offlinePorts = ports.filter((p) => p.status === "Offline").length;
+    document.getElementById("sim-clock-label")?.replaceChildren(document.createTextNode(env.time_label || "13:00 IST (Simulated)"));
+    document.getElementById("sim-traffic-label")?.replaceChildren(document.createTextNode(env.traffic_level || "moderate"));
+    document.getElementById("sim-temp-label")?.replaceChildren(document.createTextNode(`${env.ambient_temp_c ?? 37.5} C`));
+    document.getElementById("sim-solar-label")?.replaceChildren(document.createTextNode(`${env.solar_generation_kw ?? 185} kW`));
+    document.getElementById("sim-tariff-label")?.replaceChildren(document.createTextNode(`Rs ${Number(env.tariff_inr_per_kwh ?? 5.4).toFixed(2)}/kWh`));
 
-    const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-    setTxt("kpi-ready-val", String(readyCount));
-    setTxt("kpi-ready-total", `/ ${vehicles.length}`);
-    setTxt("kpi-energy-val", totalEnergy.toLocaleString());
-    setTxt("kpi-soc-val", `${avgSoc}%`);
-    setTxt("kpi-ports-val", String(availPorts));
-    setTxt("kpi-ports-total", `/ ${ports.length}`);
+    const ready = ve.filter((v) => ["idle", "en-route", "charging"].includes(v.status)).length;
+    const avgSoc = ve.reduce((sum, v) => sum + v.soc_pct, 0) / Math.max(1, ve.length);
+    const avgSoh = ve.reduce((sum, v) => sum + v.soh_pct, 0) / Math.max(1, ve.length);
 
-    const bar = document.getElementById("kpi-ready-bar");
-    if (bar) bar.style.width = `${vehicles.length ? Math.round((readyCount / vehicles.length) * 100) : 0}%`;
+    document.getElementById("kpi-ready-val")?.replaceChildren(document.createTextNode(String(ready)));
+    document.getElementById("kpi-ready-total")?.replaceChildren(document.createTextNode(`/ ${ve.length}`));
+    const readyBar = document.getElementById("kpi-ready-bar");
+    if (readyBar) readyBar.style.width = `${Math.round((ready / Math.max(1, ve.length)) * 100)}%`;
+    document.getElementById("kpi-health-meta")?.replaceChildren(document.createTextNode(`Avg SoH ${avgSoh.toFixed(1)}% · ${k.deliveries_completed ?? 14} deliveries done`));
 
-    // Donut ring
+    document.getElementById("kpi-energy-val")?.replaceChildren(document.createTextNode(String(k.total_simulated_kwh ?? 142.8)));
+    document.getElementById("kpi-pred-energy-badge")?.replaceChildren(document.createTextNode(`Predicted: ${k.total_predicted_kwh ?? 139.4} kWh`));
+    document.getElementById("kpi-soc-val")?.replaceChildren(document.createTextNode(`${avgSoc.toFixed(1)}%`));
+    const loadKw = s.charging_forecast?.predicted_charging_load_kw ?? 54.0;
+    const loadSrc = s.charging_forecast?.source === "ml_model" ? "ML" : "Physics";
+    document.getElementById("kpi-charging-load-meta")?.replaceChildren(document.createTextNode(`${loadSrc} charging load: ${loadKw} kW`));
+
+    document.getElementById("kpi-savings-val")?.replaceChildren(document.createTextNode(`Rs ${Math.round(k.optimization_savings_inr ?? 348)}`));
+    document.getElementById("kpi-co2-val")?.replaceChildren(document.createTextNode(`· ${Math.round(k.co2_avoided_kg ?? 118)} kg CO2`));
+    document.getElementById("kpi-ports-val")?.replaceChildren(document.createTextNode(String(k.available_ports ?? 7)));
+    document.getElementById("kpi-ports-total")?.replaceChildren(document.createTextNode(`/ ${k.total_ports ?? 12}`));
+
+    // Rescue alert banner
+    const rescues = s.rescue_paths || [];
+    const rescueBanner = document.getElementById("overview-rescue-banner");
+    const rescueText = document.getElementById("overview-rescue-text");
+    if (rescueBanner && rescueText) {
+      if (rescues.length) {
+        const first = rescues[0];
+        const stInfo = first.rescue_station ? ` -> divert to ${first.rescue_station.station_code} (${first.rescue_station.rescue_distance_km} km)` : "";
+        rescueText.textContent = `${first.vehicle_code} at ${first.current_soc_pct}% SoC (${first.current_hub})${stInfo}`;
+        rescueBanner.hidden = false;
+      } else {
+        rescueBanner.hidden = true;
+      }
+    }
+
+    // Overview bar chart (predicted vs simulated)
+    const pairs = (s.predicted_vs_actual || []).length
+      ? s.predicted_vs_actual.map((p) => ({
+          label: p.delivery_code.replace("ORD-NGP-", "#"),
+          current: p.simulated_actual_kwh,
+          previous: p.predicted_kwh,
+        }))
+      : [
+          { label: "08h", current: 18, previous: 19 },
+          { label: "10h", current: 24, previous: 25 },
+          { label: "12h", current: 21, previous: 20 },
+          { label: "14h", current: 27, previous: 28 },
+          { label: "16h", current: 22, previous: 23 },
+          { label: "18h", current: 19, previous: 22 },
+          { label: "20h", current: 12, previous: 15 },
+        ];
+    document.getElementById("overview-chart-total")?.replaceChildren(document.createTextNode(String(k.total_simulated_kwh ?? 142.8)));
+    renderBarChart(document.getElementById("overview-chart"), pairs);
+
+    // Station ring
+    const totalP = Math.max(1, k.total_ports ?? 12);
+    const availP = k.available_ports ?? 7;
+    const occP = k.occupied_ports ?? 4;
+    const offP = Math.max(0, totalP - availP - occP);
+    const availDeg = Math.round((availP / totalP) * 360);
+    const occDeg = availDeg + Math.round((occP / totalP) * 360);
     const ring = document.getElementById("overview-station-ring");
-    if (ring && ports.length) {
-      const aDeg = Math.round((availPorts / ports.length) * 360);
-      const uDeg = aDeg + Math.round((inUsePorts / ports.length) * 360);
-      ring.style.background = `conic-gradient(var(--accent) 0deg ${aDeg}deg, #0284c7 ${aDeg}deg ${uDeg}deg, #d97706 ${uDeg}deg 360deg)`;
+    if (ring) {
+      ring.style.background = `conic-gradient(var(--accent) 0deg ${availDeg}deg, #0284c7 ${availDeg}deg ${occDeg}deg, #d97706 ${occDeg}deg 360deg)`;
     }
-    setTxt("ring-total-ports", String(ports.length));
-    setTxt("legend-avail-count", String(availPorts));
-    setTxt("legend-use-count", String(inUsePorts));
-    setTxt("legend-off-count", String(offlinePorts));
+    document.getElementById("ring-total-ports")?.replaceChildren(document.createTextNode(String(totalP)));
+    document.getElementById("legend-avail-count")?.replaceChildren(document.createTextNode(String(availP)));
+    document.getElementById("legend-use-count")?.replaceChildren(document.createTextNode(String(occP)));
+    document.getElementById("legend-off-count")?.replaceChildren(document.createTextNode(String(offP)));
 
-    const timeframe = document.getElementById("overview-timeframe")?.value || "week";
-    renderEnergyChart("overview-chart", "overview-chart-total", timeframe);
-
-    // Dispatch table
+    // Overview dispatch table
     const tbody = document.getElementById("overview-dispatch-body");
-    const searchVal = (document.getElementById("overview-search")?.value || "").trim().toLowerCase();
-    const table = document.getElementById("overview-table");
-    initSortableTable(table, document.getElementById("overview-sort-status"));
-
     if (tbody) {
-      const rows = deliveries.filter((d) =>
-        `${d.routeName} ${d.routeCode} ${d.vehicleId} ${d.status}`.toLowerCase().includes(searchVal)
+      const q = (document.getElementById("overview-search")?.value || "").trim().toLowerCase();
+      const filtered = delivs.filter(
+        (d) =>
+          !q ||
+          d.code.toLowerCase().includes(q) ||
+          `${d.origin_hub} ${d.destination_hub}`.toLowerCase().includes(q) ||
+          (d.assigned_vehicle_code || "").toLowerCase().includes(q)
       );
-      tbody.replaceChildren();
-      rows.forEach((d) => {
-        const veh = state.vehicles.find((v) => v.id === d.vehicleId);
-        const soc = veh ? veh.soc : 75;
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td data-label="Vehicle" data-value="${escapeHtml(d.vehicleId)}">
-            <span class="cell-title">${escapeHtml(d.vehicleId)}</span>
-            <span class="cell-sub">${escapeHtml(veh ? veh.model : d.depot)}</span>
-          </td>
-          <td data-label="Route" data-value="${escapeHtml(d.routeName)}">
-            <span class="cell-title">${escapeHtml(d.routeName)}</span>
-            <span class="cell-sub">${d.stops} stops · Route ${escapeHtml(d.routeCode)}</span>
-          </td>
-          <td data-label="Battery" data-value="${soc}">
-            <span class="battery-meter">
-              <span class="battery-bar ${soc < 55 ? "is-low" : ""}"><span style="width:${soc}%"></span></span>
-              <strong class="num">${soc}%</strong>
-            </span>
-          </td>
-          <td data-label="Distance" data-value="${d.distanceMi}" class="num">${d.distanceMi} mi</td>
-          <td data-label="Status" data-value="${escapeHtml(d.status)}">${badgeHtml(d.status)}</td>
-        `;
-        tbody.append(tr);
-      });
-      setTxt("overview-count-label", `Showing ${rows.length} of ${deliveries.length} planned deliveries`);
+      tbody.innerHTML = filtered
+        .slice(0, 8)
+        .map((d) => {
+          const ev = ve.find((v) => v.code === d.assigned_vehicle_code);
+          const socTxt = ev ? `${ev.soc_pct}% -> ${d.predicted_final_soc_pct ?? "--"}%` : "Unassigned";
+          return `<tr>
+            <td><strong>${escapeHtml(d.assigned_vehicle_code || "Pending")}</strong><br><small>${escapeHtml(d.assigned_vehicle_model || d.priority)}</small></td>
+            <td>${escapeHtml(d.origin_hub)} &rarr; ${escapeHtml(d.destination_hub)}<br><small>${escapeHtml(d.code)}</small></td>
+            <td class="num">${escapeHtml(socTxt)}</td>
+            <td class="num">${d.distance_km} km</td>
+            <td><span class="status-badge ${statusBadgeClass(d.status)}">${escapeHtml(d.status)}</span></td>
+          </tr>`;
+        })
+        .join("");
+      document.getElementById("overview-count-label")?.replaceChildren(
+        document.createTextNode(`Showing ${Math.min(8, filtered.length)} of ${filtered.length} deliveries`)
+      );
     }
-  };
+  }
 
-  const renderFleet = () => {
-    const vehicles = filterByDepot(state.vehicles);
-    const activeFilter = document.querySelector("#fleet-filters [aria-pressed='true']")?.dataset.filter || "all";
-    const searchVal = (document.getElementById("fleet-search")?.value || "").trim().toLowerCase();
+  let fleetFilter = "all";
+  function renderFleet() {
+    const ve = scopedVehicles();
+    document.getElementById("fleet-total")?.replaceChildren(document.createTextNode(String(ve.length)));
+    document.getElementById("fleet-ready")?.replaceChildren(
+      document.createTextNode(String(ve.filter((v) => v.status === "idle").length))
+    );
+    const avgSoh = ve.reduce((s, v) => s + v.soh_pct, 0) / Math.max(1, ve.length);
+    document.getElementById("fleet-avg-health")?.replaceChildren(document.createTextNode(`${avgSoh.toFixed(1)}%`));
+    document.getElementById("fleet-attention")?.replaceChildren(
+      document.createTextNode(
+        String(ve.filter((v) => v.soc_pct < 20 || v.status === "maintenance" || v.status === "rescue-needed").length)
+      )
+    );
 
-    const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-    setTxt("fleet-total", String(vehicles.length));
-    setTxt("fleet-ready", String(vehicles.filter((v) => v.status === "Ready").length));
-    setTxt("fleet-avg-health", `${vehicles.length ? (vehicles.reduce((s, v) => s + v.health, 0) / vehicles.length).toFixed(1) : "0.0"}%`);
-    setTxt("fleet-attention", String(vehicles.filter((v) => v.status === "Maintenance" || v.soc < 55).length));
+    const q = (document.getElementById("fleet-search")?.value || "").trim().toLowerCase();
+    const statusMap = { Ready: "idle", Charging: "charging", "On Route": "en-route", Maintenance: "maintenance" };
+    const wantStatus = statusMap[fleetFilter] || fleetFilter;
+    const rows = ve.filter(
+      (v) =>
+        (fleetFilter === "all" || v.status === wantStatus || (wantStatus === "maintenance" && v.status === "rescue-needed")) &&
+        (!q || `${v.code} ${v.name} ${v.vehicle_model} ${v.hub}`.toLowerCase().includes(q))
+    );
 
-    const table = document.getElementById("fleet-table");
-    initSortableTable(table, document.getElementById("fleet-sort-status"));
     const tbody = document.getElementById("fleet-tbody");
     if (!tbody) return;
+    tbody.innerHTML = rows
+      .map((v) => {
+        const rescueBtn =
+          v.soc_pct < 20 || v.status === "rescue-needed"
+            ? `<button class="btn btn-primary btn-sm" type="button" data-rescue-code="${escapeHtml(v.code)}">Rescue Charge</button>`
+            : `<button class="btn btn-secondary btn-sm" type="button" data-toggle-charge-id="${v.id}">${v.status === "charging" ? "Set Idle" : "Charge"}</button>`;
+        return `<tr>
+          <td><strong>${escapeHtml(v.code)}</strong><br><small>${escapeHtml(v.hub)} · ${escapeHtml(v.name)}</small></td>
+          <td>${escapeHtml(v.vehicle_model)}<br><small>${v.battery_capacity_kwh} kWh · ${v.max_payload_kg} kg</small></td>
+          <td class="num"><strong>${v.soc_pct}%</strong> SoC<br><small>${v.soh_pct}% SoH</small></td>
+          <td class="num">${v.predicted_range_km} km<br><small>${v.efficiency_kwh_per_km} kWh/km</small></td>
+          <td><span class="status-badge ${statusBadgeClass(v.degradation_risk_category)}">${escapeHtml(v.degradation_risk_category)} (${Number(v.degradation_risk_score).toFixed(2)})</span></td>
+          <td><span class="status-badge ${statusBadgeClass(v.status)}">${escapeHtml(v.status)}</span></td>
+          <td>${rescueBtn}</td>
+        </tr>`;
+      })
+      .join("");
+    document.getElementById("fleet-count-label")?.replaceChildren(document.createTextNode(`Showing ${rows.length} of ${ve.length} EVs`));
+  }
 
-    const filtered = vehicles.filter((v) => {
-      const matchFilter = activeFilter === "all" || v.status === activeFilter;
-      const matchSearch = `${v.id} ${v.model} ${v.depot} ${v.assignment}`.toLowerCase().includes(searchVal);
-      return matchFilter && matchSearch;
-    });
+  let delFilter = "all";
+  function renderDeliveries() {
+    const list = scopedDeliveries();
+    document.getElementById("del-total")?.replaceChildren(document.createTextNode(String(list.length)));
+    document.getElementById("del-ready")?.replaceChildren(
+      document.createTextNode(String(list.filter((d) => ["assigned", "in-transit", "completed"].includes(d.status)).length))
+    );
+    const totalKm = list.reduce((s, d) => s + Number(d.distance_km || 0), 0);
+    const totalKwh = list.reduce((s, d) => s + Number(d.predicted_energy_kwh || 0), 0);
+    document.getElementById("del-distance")?.replaceChildren(document.createTextNode(`${totalKm.toFixed(1)} km`));
+    document.getElementById("del-energy")?.replaceChildren(document.createTextNode(`${totalKwh.toFixed(1)} kWh`));
 
-    tbody.replaceChildren();
-    filtered.forEach((v) => {
-      const nextStatus = v.status === "Charging" ? "Ready" : "Charging";
-      const nextLabel = v.status === "Charging" ? "Mark Ready" : "Charge";
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td data-label="Vehicle" data-value="${escapeHtml(v.id)}">
-          <span class="cell-title">${escapeHtml(v.id)}</span>
-          <span class="cell-sub">${escapeHtml(v.depot)}</span>
-        </td>
-        <td data-label="Model" data-value="${escapeHtml(v.model)}">${escapeHtml(v.model)}</td>
-        <td data-label="Battery" data-value="${v.soc}">
-          <span class="battery-meter">
-            <span class="battery-bar ${v.soc < 55 ? "is-low" : ""}"><span style="width:${v.soc}%"></span></span>
-            <strong class="num">${v.soc}%</strong>
-          </span>
-        </td>
-        <td data-label="Range" data-value="${v.rangeMi}" class="num">${v.rangeMi} mi</td>
-        <td data-label="Assignment" data-value="${escapeHtml(v.assignment)}">${escapeHtml(v.assignment)}</td>
-        <td data-label="Status" data-value="${escapeHtml(v.status)}">${badgeHtml(v.status)}</td>
-        <td data-label="Action">
-          <button type="button" class="btn btn-secondary btn-sm" data-toggle-vehicle="${escapeHtml(v.id)}">${nextLabel}</button>
-        </td>
-      `;
-      tr.querySelector("[data-toggle-vehicle]")?.addEventListener("click", () => {
-        v.status = nextStatus;
-        if (nextStatus === "Ready" && v.soc < 75) {
-          v.soc = 84;
-          v.rangeMi = Math.round(v.rangeMi * 1.35);
-        }
-        saveState();
-        renderCurrentPage();
-        showToast(`${v.id} updated to ${v.status}.`);
-      });
-      tbody.append(tr);
-    });
-    setTxt("fleet-count-label", `Showing ${filtered.length} of ${vehicles.length} vehicles`);
-  };
+    const q = (document.getElementById("deliveries-search")?.value || "").trim().toLowerCase();
+    const filterMap = { Ready: "assigned", "In Progress": "in-transit", "Charging Hold": "infeasible" };
+    const want = filterMap[delFilter] || delFilter;
+    const rows = list.filter(
+      (d) =>
+        (delFilter === "all" || d.status === want || (delFilter === "Charging Hold" && ["pending", "infeasible"].includes(d.status))) &&
+        (!q || `${d.code} ${d.origin_hub} ${d.destination_hub} ${d.assigned_vehicle_code || ""}`.toLowerCase().includes(q))
+    );
 
-  const renderDeliveries = () => {
-    const deliveries = filterByDepot(state.deliveries);
-    const activeFilter = document.querySelector("#deliveries-filters [aria-pressed='true']")?.dataset.filter || "all";
-    const searchVal = (document.getElementById("deliveries-search")?.value || "").trim().toLowerCase();
-
-    const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-    setTxt("del-total", String(deliveries.length));
-    setTxt("del-ready", String(deliveries.filter((d) => d.status === "Ready" || d.status === "In Progress").length));
-    setTxt("del-distance", `${deliveries.reduce((s, d) => s + d.distanceMi, 0)} mi`);
-    setTxt("del-energy", `${deliveries.reduce((s, d) => s + d.energyKwh, 0).toLocaleString()} kWh`);
-
-    const table = document.getElementById("deliveries-table");
-    initSortableTable(table, document.getElementById("deliveries-sort-status"));
     const tbody = document.getElementById("deliveries-tbody");
-    if (!tbody) return;
+    if (tbody) {
+      tbody.innerHTML = rows
+        .map(
+          (d) => `<tr>
+            <td><strong>${escapeHtml(d.code)}</strong> (${escapeHtml(d.priority)})<br><small>${escapeHtml(d.origin_hub)} &rarr; ${escapeHtml(d.destination_hub)}</small></td>
+            <td class="num">${d.payload_kg} kg<br><small>Due &le; ${d.deadline_minutes} min</small></td>
+            <td><strong>${escapeHtml(d.assigned_vehicle_code || "Unassigned")}</strong><br><small>${escapeHtml(d.decision_explanation || "")}</small></td>
+            <td class="num">${d.distance_km} km<br><small>ETA ${d.predicted_eta_min ?? "--"} min</small></td>
+            <td class="num">${d.predicted_energy_kwh ?? "--"} kWh<br><small>End SoC ${d.predicted_final_soc_pct ?? "--"}%</small></td>
+            <td><span class="status-badge ${statusBadgeClass(d.status)}">${escapeHtml(d.status)}</span></td>
+          </tr>`
+        )
+        .join("");
+      document.getElementById("deliveries-count-label")?.replaceChildren(document.createTextNode(`Showing ${rows.length} routes`));
+    }
 
-    const filtered = deliveries.filter((d) => {
-      const matchFilter = activeFilter === "all" || d.status === activeFilter;
-      const matchSearch = `${d.routeName} ${d.routeCode} ${d.vehicleId} ${d.depot}`.toLowerCase().includes(searchVal);
-      return matchFilter && matchSearch;
-    });
+    // Optimizer candidate explainability panel
+    const expText = document.getElementById("optimizer-explain-text");
+    const candBody = document.getElementById("optimizer-candidates-tbody");
+    if (appState.lastOptimization && expText && candBody) {
+      const opt = appState.lastOptimization;
+      expText.textContent = opt.explanation || "Optimization complete.";
+      const winCode = opt.selected_vehicle?.vehicle_code;
+      candBody.innerHTML = (opt.candidates || [])
+        .map((c) => {
+          const isWin = c.vehicle_code === winCode && c.feasible;
+          const rowCls = isWin ? "cand-row-winner" : c.feasible ? "" : "cand-row-rejected";
+          const reasonTxt = c.feasible
+            ? `${isWin ? "SELECTED WINNER" : "Feasible"} (Score ${c.suitability_score}/100 · ${c.ml_sources?.energy || "physics"})`
+            : `REJECTED: ${(c.rejection_reasons || []).join("; ")}`;
+          return `<tr class="${rowCls}">
+            <td><strong>${escapeHtml(c.vehicle_code)}</strong><br><small>${escapeHtml(c.vehicle_model)} (${c.current_soc_pct}% SoC)</small></td>
+            <td class="num">${c.predicted_energy_kwh} kWh</td>
+            <td class="num">${c.predicted_final_soc_pct}%</td>
+            <td class="num">${c.predicted_eta_min} min</td>
+            <td class="num">Rs ${c.estimated_cost_inr}</td>
+            <td>${escapeHtml(reasonTxt)}</td>
+          </tr>`;
+        })
+        .join("");
+    }
+  }
 
-    tbody.replaceChildren();
-    filtered.forEach((d) => {
-      const veh = state.vehicles.find((v) => v.id === d.vehicleId);
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td data-label="Route" data-value="${escapeHtml(d.routeName)}">
-          <span class="cell-title">${escapeHtml(d.routeName)}</span>
-          <span class="cell-sub">Route ${escapeHtml(d.routeCode)} · ${escapeHtml(d.departure)}</span>
-        </td>
-        <td data-label="Stops" data-value="${d.stops}" class="num">${d.stops}</td>
-        <td data-label="Vehicle" data-value="${escapeHtml(d.vehicleId)}">${escapeHtml(d.vehicleId)} · ${veh ? `${veh.soc}%` : d.depot}</td>
-        <td data-label="Distance" data-value="${d.distanceMi}" class="num">${d.distanceMi} mi</td>
-        <td data-label="Energy" data-value="${d.energyKwh}" class="num">${d.energyKwh} kWh</td>
-        <td data-label="Status" data-value="${escapeHtml(d.status)}">${badgeHtml(d.status)}</td>
-      `;
-      tbody.append(tr);
-    });
-    setTxt("deliveries-count-label", `Showing ${filtered.length} of ${deliveries.length} routes`);
-  };
+  let chgFilter = "all";
+  function renderCharging() {
+    const sessList =
+      appState.depotScope === "all"
+        ? appState.sessions
+        : appState.sessions.filter((s) => s.hub === appState.depotScope);
+    const activeCount = sessList.filter((s) => s.status === "charging").length;
+    const totalKwh = sessList.reduce((sum, s) => sum + Number(s.planned_energy_kwh || 0), 0);
+    const forecastKw = appState.summary?.charging_forecast?.predicted_charging_load_kw ?? 54.0;
+    const savings = appState.summary?.kpis?.optimization_savings_inr ?? 348;
 
-  const renderCharging = () => {
-    const sessions = filterByDepot(state.chargingSessions);
-    const activeFilter = document.querySelector("#charging-filters [aria-pressed='true']")?.dataset.filter || "all";
-
-    const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-    setTxt("chg-active", String(sessions.filter((s) => s.status === "Charging").length));
-    setTxt("chg-kwh", `${sessions.reduce((s, c) => s + c.energyKwh, 0)} kWh`);
-    setTxt("chg-offpeak", String(sessions.filter((s) => s.isOffPeak).length));
-    setTxt("chg-savings", `$${sessions.filter((s) => s.isOffPeak).length * 24 + 56}`);
-
-    const table = document.getElementById("charging-table");
-    initSortableTable(table, document.getElementById("charging-sort-status"));
-    const tbody = document.getElementById("charging-tbody");
-    if (!tbody) return;
-
-    const filtered = sessions.filter((c) => activeFilter === "all" || c.status === activeFilter);
-    tbody.replaceChildren();
-    filtered.forEach((c) => {
-      const tr = document.createElement("tr");
-      const canFinish = c.status !== "Completed";
-      tr.innerHTML = `
-        <td data-label="Vehicle" data-value="${escapeHtml(c.vehicleId)}">
-          <span class="cell-title">${escapeHtml(c.vehicleId)}</span>
-          <span class="cell-sub">${escapeHtml(c.model)}</span>
-        </td>
-        <td data-label="Station" data-value="${escapeHtml(c.depot)}">${escapeHtml(c.depot)} · ${escapeHtml(c.port)}</td>
-        <td data-label="Window" data-value="${escapeHtml(c.window)}">
-          <span>${escapeHtml(c.window)}</span>
-          <span class="cell-sub">${c.isOffPeak ? "Off-peak tariff" : "Standard tariff"}</span>
-        </td>
-        <td data-label="Battery" data-value="${c.soc}">
-          <span class="battery-meter">
-            <span class="battery-bar ${c.soc < 55 ? "is-low" : ""}"><span style="width:${c.soc}%"></span></span>
-            <strong class="num">${c.soc}%</strong>
-          </span>
-        </td>
-        <td data-label="Energy" data-value="${c.energyKwh}" class="num">${c.energyKwh} kWh</td>
-        <td data-label="Status" data-value="${escapeHtml(c.status)}">${badgeHtml(c.status)}</td>
-        <td data-label="Action">
-          ${canFinish ? `<button type="button" class="btn btn-secondary btn-sm" data-complete-session="${escapeHtml(c.id)}">Complete</button>` : `<span class="cell-sub">Done</span>`}
-        </td>
-      `;
-      tr.querySelector("[data-complete-session]")?.addEventListener("click", () => {
-        c.status = "Completed";
-        c.soc = Math.min(95, c.soc + 25);
-        const veh = state.vehicles.find((v) => v.id === c.vehicleId);
-        if (veh) {
-          veh.soc = c.soc;
-          veh.status = "Ready";
-        }
-        saveState();
-        renderCurrentPage();
-        showToast(`Charging session for ${c.vehicleId} marked completed.`);
+    const strip = document.getElementById("charging-forecast-strip");
+    const slots =
+      appState.chargingPlan?.hourly_forecast_12h ||
+      Array.from({ length: 12 }, (_, idx) => {
+        const h = (13 + idx) % 24;
+        const isPeak = h >= 18 && h < 22;
+        return {
+          label: `${String(h).padStart(2, "0")}:00 IST`,
+          predicted_load_kw: isPeak ? 42.5 : 64.2,
+          solar_kw: h >= 6 && h <= 18 ? 140 : 0,
+          tariff_inr: isPeak ? 9.85 : 5.4,
+          is_peak: isPeak,
+        };
       });
-      tbody.append(tr);
-    });
-    setTxt("charging-count-label", `Showing ${filtered.length} of ${sessions.length} charging sessions`);
-  };
+    const peak12hKw = Math.max(...slots.map((sl) => Number(sl.predicted_load_kw || 0)), Number(forecastKw || 0));
 
-  const renderAnalytics = () => {
-    const mode = document.querySelector("#analytics-range [aria-pressed='true']")?.dataset.range || "week";
-    renderEnergyChart("analytics-chart", "analytics-chart-total", mode);
+    document.getElementById("chg-active")?.replaceChildren(document.createTextNode(String(sessList.length)));
+    document.getElementById("chg-kwh")?.replaceChildren(document.createTextNode(`${totalKwh.toFixed(1)} kWh`));
+    document.getElementById("chg-offpeak")?.replaceChildren(document.createTextNode(`${peak12hKw.toFixed(1)} kW`));
+    document.getElementById("chg-savings")?.replaceChildren(document.createTextNode(`Rs ${Math.round(savings)}`));
 
-    const tbody = document.getElementById("analytics-tbody");
-    if (!tbody) return;
-    const mult = mode === "month" ? 4.1 : 1;
-    tbody.replaceChildren();
-    state.energyDays.forEach((d) => {
-      const curr = Math.round(d.current * mult);
-      const prev = Math.round(d.previous * mult);
-      const delta = (((curr - prev) / prev) * 100).toFixed(1);
-      const co2Saved = Math.round(curr * 0.62);
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td data-label="Day"><span class="cell-title">${d.day}</span></td>
-        <td data-label="Current" class="num">${curr.toLocaleString()} kWh</td>
-        <td data-label="Previous" class="num">${prev.toLocaleString()} kWh</td>
-        <td data-label="Change" class="num">${Number(delta) <= 0 ? delta : `+${delta}`}%</td>
-        <td data-label="Off-Peak Share" class="num">${d.offPeakPct}%</td>
-        <td data-label="CO2 Avoided" class="num">${co2Saved} kg</td>
-      `;
-      tbody.append(tr);
-    });
-  };
+    if (strip) {
+      strip.innerHTML = slots
+        .map((sl) => {
+          const cls = sl.is_peak ? "is-peak" : sl.solar_kw > 80 ? "is-solar" : "";
+          return `<div class="forecast-slot ${cls}">
+            <span>${escapeHtml(sl.label)}</span>
+            <strong>${sl.predicted_load_kw} kW</strong>
+            <small>Solar ${sl.solar_kw} kW</small>
+            <small>Rs ${Number(sl.tariff_inr).toFixed(2)}/kWh</small>
+          </div>`;
+        })
+        .join("");
+    }
 
-  const renderStations = () => {
-    const ports = filterByDepot(state.ports);
-    const activeFilter = document.querySelector("#stations-filters [aria-pressed='true']")?.dataset.filter || "all";
-    const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    const want = chgFilter.toLowerCase();
+    const rows = sessList.filter((s) => chgFilter === "all" || s.status.toLowerCase() === want);
+    const tbody = document.getElementById("charging-tbody");
+    if (tbody) {
+      tbody.innerHTML = rows
+        .map(
+          (s) => `<tr>
+            <td><strong>${escapeHtml(s.vehicle_code)}</strong><br><small>${escapeHtml(s.port_type)}</small></td>
+            <td>${escapeHtml(s.station_code)} (${escapeHtml(s.bay_label)})</td>
+            <td>${String(s.start_hour).padStart(2, "0")}:00 IST<br><small>${escapeHtml(s.rationale)}</small></td>
+            <td class="num">Target ${s.target_soc_pct}%<br><small>Solar ${s.solar_share_pct}%</small></td>
+            <td class="num">${s.planned_energy_kwh} kWh<br><small>Rs ${s.estimated_cost_inr}</small></td>
+            <td><span class="status-badge ${statusBadgeClass(s.status)}">${escapeHtml(s.status)}</span></td>
+            <td><small>${s.status === "charging" ? "Active bay draw" : "Planned"}</small></td>
+          </tr>`
+        )
+        .join("");
+      document.getElementById("charging-count-label")?.replaceChildren(document.createTextNode(`Showing ${rows.length} sessions`));
+    }
+  }
 
-    setTxt("st-total", String(ports.length));
-    setTxt("st-avail", String(ports.filter((p) => p.status === "Available").length));
-    setTxt("st-use", String(ports.filter((p) => p.status === "In use").length));
-    setTxt("st-off", String(ports.filter((p) => p.status === "Offline").length));
+  function renderAnalytics() {
+    const s = appState.summary || {};
+    const k = s.kpis || {};
+    document.getElementById("an-sim-kwh")?.replaceChildren(document.createTextNode(String(k.total_simulated_kwh ?? 142.8)));
+    document.getElementById("an-pred-kwh")?.replaceChildren(document.createTextNode(`/ ${k.total_predicted_kwh ?? 139.4} pred`));
+    document.getElementById("an-avg-soc")?.replaceChildren(document.createTextNode(`${k.avg_soc_pct ?? 66.1}%`));
+    document.getElementById("an-avg-soh")?.replaceChildren(document.createTextNode(`· ${k.avg_soh_pct ?? 91.5}% SoH`));
+    document.getElementById("an-savings-inr")?.replaceChildren(document.createTextNode(`Rs ${Math.round(k.optimization_savings_inr ?? 348)}`));
+    document.getElementById("an-savings-pct")?.replaceChildren(document.createTextNode(`${k.optimization_savings_pct ?? 28}% vs unoptimized peak`));
+    document.getElementById("an-co2-kg")?.replaceChildren(document.createTextNode(String(k.co2_avoided_kg ?? 118.4)));
+
+    const pairs = (s.predicted_vs_actual || []).length
+      ? s.predicted_vs_actual.map((p) => ({
+          label: p.delivery_code.replace("ORD-NGP-", "#"),
+          current: p.simulated_actual_kwh,
+          previous: p.predicted_kwh,
+        }))
+      : [
+          { label: "#401", current: 3.18, previous: 3.12 },
+          { label: "#402", current: 6.19, previous: 6.08 },
+        ];
+    document.getElementById("analytics-chart-total")?.replaceChildren(document.createTextNode(String(k.total_simulated_kwh ?? 142.8)));
+    renderBarChart(document.getElementById("analytics-chart"), pairs);
+
+    const anBody = document.getElementById("analytics-tbody");
+    if (anBody) {
+      anBody.innerHTML = (s.predicted_vs_actual || [])
+        .map(
+          (p) => `<tr>
+            <td><strong>${escapeHtml(p.delivery_code)}</strong> (${escapeHtml(p.corridor)})</td>
+            <td class="num">${p.simulated_actual_kwh} kWh</td>
+            <td class="num">${p.predicted_kwh} kWh</td>
+            <td class="num">${p.abs_error_kwh} kWh</td>
+            <td class="num">${Number(s.environment?.solar_generation_kw ?? 185).toFixed(0)} kW PV</td>
+            <td class="num">${Number(p.co2_avoided_kg ?? 3.1).toFixed(2)} kg</td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    // Live Model Evaluation & Drift Monitoring Table
+    const mlBody = document.getElementById("ml-monitoring-tbody");
+    const cmSummary = document.getElementById("ml-confusion-summary");
+    const monItems = s.ml_status?.models || [];
+    const savedModels = appState.mlMetrics?.models || {};
+    if (mlBody) {
+      if (!monItems.length) {
+        mlBody.innerHTML = `<tr><td colspan="6">Backend offline — Physics Fallback active. Start FastAPI server to inspect saved test metrics and live drift telemetry.</td></tr>`;
+      } else {
+        mlBody.innerHTML = monItems
+          .map((m) => {
+            const tm = m.test_metrics || {};
+            const saved = savedModels[m.model_key] || {};
+            const splits = saved.sample_counts ? `${saved.sample_counts.train}/${saved.sample_counts.val}/${saved.sample_counts.test}` : String(m.training_sample_count || "--");
+            const metricTxt =
+              tm.accuracy !== undefined
+                ? `MAE ${tm.mae} | R2 ${tm.r2} | Acc ${(tm.accuracy * 100).toFixed(1)}% | F1 ${(tm.f1_weighted * 100).toFixed(1)}%`
+                : `MAE ${tm.mae ?? "--"} | RMSE ${tm.rmse ?? "--"} | R2 ${tm.r2 ?? "--"}`;
+            const phys = saved.physics_baseline_test_metrics
+              ? `MAE ${saved.physics_baseline_test_metrics.mae} | R2 ${saved.physics_baseline_test_metrics.r2}`
+              : "Heuristic baseline";
+            return `<tr>
+              <td><strong>${escapeHtml(m.model_name)}</strong><br><small>${escapeHtml(m.selected_algorithm)}</small></td>
+              <td class="num">${escapeHtml(m.model_version)}<br><small>Splits: ${escapeHtml(splits)}</small></td>
+              <td class="num">${escapeHtml(metricTxt)}</td>
+              <td class="num">${escapeHtml(phys)}</td>
+              <td class="num" title="${escapeHtml(m.last_inference_time || "Awaiting call")}"><span class="nowrap-ts">${escapeHtml(m.last_inference_time ? m.last_inference_time.slice(11, 19) + " UTC" : "Awaiting call")}</span><br><small>${m.inference_count} calls · ${m.avg_latency_ms} ms</small></td>
+              <td><span class="status-badge ${statusBadgeClass(m.drift_status)}">${escapeHtml(m.status)} (${m.drift_status})</span></td>
+            </tr>`;
+          })
+          .join("");
+      }
+    }
+    if (cmSummary) {
+      const bhCm = savedModels.battery_health?.confusion_matrix;
+      if (bhCm) {
+        cmSummary.textContent = `Battery Risk Classifier Confusion Matrix (${bhCm.labels.join(" / ")}): ${JSON.stringify(bhCm.matrix)}`;
+      }
+    }
+  }
+
+  let stFilter = "all";
+  function renderStations() {
+    const stations =
+      appState.depotScope === "all"
+        ? appState.stations
+        : appState.stations.filter((st) => st.hub === appState.depotScope);
+
+    const totalP = stations.reduce((s, st) => s + st.total_ports, 0);
+    const availP = stations.reduce((s, st) => s + (st.status === "online" ? st.available_ports : 0), 0);
+    const offP = stations.reduce((s, st) => s + (st.status !== "online" ? st.total_ports : 0), 0);
+    const useP = Math.max(0, totalP - availP - offP);
+
+    document.getElementById("st-total")?.replaceChildren(document.createTextNode(String(totalP)));
+    document.getElementById("st-avail")?.replaceChildren(document.createTextNode(String(availP)));
+    document.getElementById("st-use")?.replaceChildren(document.createTextNode(String(useP)));
+    document.getElementById("st-off")?.replaceChildren(document.createTextNode(String(offP)));
+
+    const rescues = appState.summary?.rescue_paths || [];
+    const rBanner = document.getElementById("stations-rescue-banner");
+    const rText = document.getElementById("stations-rescue-text");
+    const rBtn = document.getElementById("btn-dispatch-rescue");
+    if (rBanner && rText && rBtn) {
+      if (rescues.length) {
+        const top = rescues[0];
+        const target = top.rescue_station ? `${top.rescue_station.station_code} (${top.rescue_station.rescue_distance_km} km)` : "nearest hub";
+        rText.textContent = `${top.vehicle_code} at ${top.current_soc_pct}% SoC (${top.current_hub}) -> dashed rescue path to ${target}.`;
+        rBtn.dataset.rescueVehicle = top.vehicle_code;
+        rBanner.hidden = false;
+      } else {
+        rBanner.hidden = true;
+      }
+    }
 
     const grid = document.getElementById("ports-grid");
-    if (!grid) return;
-    const filtered = ports.filter((p) => activeFilter === "all" || p.status === activeFilter);
-    grid.replaceChildren();
-
-    filtered.forEach((p) => {
-      const next = p.status === "Available" ? "In use" : p.status === "In use" ? "Offline" : "Available";
-      const card = document.createElement("article");
-      card.className = "port-card";
-      card.innerHTML = `
-        <div class="port-card-top">
-          <div>
-            <strong>${escapeHtml(p.depot)} · ${escapeHtml(p.name)}</strong>
-            <small>${p.powerKw} kW ${p.vehicleId ? `· ${escapeHtml(p.vehicleId)}` : "· Ready"}</small>
-          </div>
-          ${badgeHtml(p.status)}
-        </div>
-        <button type="button" class="btn btn-secondary btn-sm">Set ${next}</button>
-      `;
-      card.querySelector("button").addEventListener("click", () => {
-        p.status = next;
-        if (next !== "In use") p.vehicleId = "";
-        saveState();
-        renderCurrentPage();
-        showToast(`${p.depot} ${p.name} set to ${next}.`);
+    if (grid) {
+      const cards = [];
+      stations.forEach((st) => {
+        for (let p = 1; p <= st.total_ports; p++) {
+          const portState = st.status !== "online" ? "Offline" : p <= st.available_ports ? "Available" : "In use";
+          if (stFilter !== "all" && portState !== stFilter) continue;
+          cards.push(`<article class="port-card">
+            <div class="port-card-top"><strong>${escapeHtml(st.code)} · Port ${p}</strong><span class="status-badge ${statusBadgeClass(portState)}">${portState}</span></div>
+            <p class="port-meta">${escapeHtml(st.hub)} · ${st.max_power_kw} kW DC · Solar ${st.solar_capacity_kw} kW</p>
+            <p class="port-meta">Tariff: Rs ${Number(st.tariff_inr_per_kwh).toFixed(2)}/kWh</p>
+          </article>`);
+        }
       });
-      grid.append(card);
+      grid.innerHTML = cards.join("");
+    }
+
+    if (window.VoltRouteMap?.renderLiveFleet) {
+      window.VoltRouteMap.renderLiveFleet({
+        vehicles: appState.vehicles,
+        deliveries: appState.deliveries,
+        rescue_paths: rescues,
+        nagpur_hubs: appState.summary?.nagpur_hubs,
+      });
+    }
+  }
+
+  let mtFilter = "all";
+  function renderMaintenance() {
+    const list = appState.tickets;
+    const openTickets = list.filter((t) => t.status !== "resolved");
+    document.getElementById("mt-open")?.replaceChildren(document.createTextNode(String(openTickets.length)));
+    document.getElementById("mt-vehicles")?.replaceChildren(document.createTextNode(String(openTickets.length)));
+    const offStations = appState.stations.filter((s) => s.status !== "online").length;
+    document.getElementById("mt-chargers")?.replaceChildren(document.createTextNode(String(offStations)));
+    const availPct = ((appState.vehicles.length - appState.vehicles.filter((v) => v.status === "maintenance").length) / Math.max(1, appState.vehicles.length)) * 100;
+    document.getElementById("mt-avail")?.replaceChildren(document.createTextNode(`${availPct.toFixed(1)}%`));
+
+    const rows = list.filter((t) => {
+      if (mtFilter === "all") return true;
+      if (mtFilter === "Resolved") return t.status === "resolved";
+      if (mtFilter === "High") return t.severity === "high" || t.severity === "critical";
+      return t.status === mtFilter.toLowerCase();
     });
-  };
-
-  const renderMaintenance = () => {
-    const orders = filterByDepot(state.maintenance);
-    const activeFilter = document.querySelector("#maint-filters [aria-pressed='true']")?.dataset.filter || "all";
-    const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-
-    const openOrders = orders.filter((m) => m.status === "Open");
-    setTxt("mt-open", String(openOrders.length));
-    setTxt("mt-vehicles", String(openOrders.filter((m) => m.type === "Vehicle").length));
-    setTxt("mt-chargers", String(openOrders.filter((m) => m.type === "Charger").length));
-    const availPct = state.vehicles.length
-      ? (((state.vehicles.length - state.vehicles.filter((v) => v.status === "Maintenance").length) / state.vehicles.length) * 100).toFixed(1)
-      : "100.0";
-    setTxt("mt-avail", `${availPct}%`);
-
-    const table = document.getElementById("maintenance-table");
-    initSortableTable(table, document.getElementById("maint-sort-status"));
     const tbody = document.getElementById("maintenance-tbody");
-    if (!tbody) return;
+    if (tbody) {
+      tbody.innerHTML = rows
+        .map(
+          (t) => `<tr>
+            <td><strong>${escapeHtml(t.vehicle_code)}</strong><br><small>${escapeHtml(t.vehicle_model)}</small></td>
+            <td>Vehicle BMS</td>
+            <td>${escapeHtml(t.issue)}</td>
+            <td>${escapeHtml(t.due_date)}</td>
+            <td>Nagpur Depot Tech</td>
+            <td><span class="status-badge ${statusBadgeClass(t.status === "resolved" ? "resolved" : t.severity)}">${escapeHtml(t.status)} (${escapeHtml(t.severity)})</span></td>
+            <td>${t.status !== "resolved" ? `<button class="btn btn-secondary btn-sm" type="button" data-resolve-ticket="${t.id}">Resolve</button>` : "Closed"}</td>
+          </tr>`
+        )
+        .join("");
+      document.getElementById("maint-count-label")?.replaceChildren(document.createTextNode(`Showing ${rows.length} work orders`));
+    }
+  }
 
-    const filtered = orders.filter((m) => {
-      if (activeFilter === "all") return true;
-      if (activeFilter === "Resolved") return m.status === "Resolved";
-      return m.status === "Open" && m.priority === activeFilter;
-    });
+  function renderReports() {
+    document.getElementById("rep-vehicles")?.replaceChildren(document.createTextNode(String(appState.vehicles.length)));
+    document.getElementById("rep-routes")?.replaceChildren(document.createTextNode(String(appState.deliveries.length)));
+    document.getElementById("rep-sessions")?.replaceChildren(document.createTextNode(String(appState.sessions.length)));
+    document.getElementById("rep-orders")?.replaceChildren(
+      document.createTextNode(String(appState.tickets.filter((t) => t.status !== "resolved").length))
+    );
+  }
 
-    tbody.replaceChildren();
-    filtered.forEach((m) => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td data-label="Item" data-value="${escapeHtml(m.item)}">
-          <span class="cell-title">${escapeHtml(m.item)}</span>
-          <span class="cell-sub">${escapeHtml(m.sub)}</span>
-        </td>
-        <td data-label="Type" data-value="${escapeHtml(m.type)}">${escapeHtml(m.type)}</td>
-        <td data-label="Issue" data-value="${escapeHtml(m.issue)}">${escapeHtml(m.issue)}</td>
-        <td data-label="Due" data-value="${escapeHtml(m.due)}">${escapeHtml(m.due)}</td>
-        <td data-label="Assignee" data-value="${escapeHtml(m.assignee)}">${escapeHtml(m.assignee)}</td>
-        <td data-label="Priority" data-value="${escapeHtml(m.status === "Resolved" ? "Resolved" : m.priority)}">${badgeHtml(m.status === "Resolved" ? "Resolved" : m.priority)}</td>
-        <td data-label="Action">
-          ${m.status === "Open" ? `<button type="button" class="btn btn-secondary btn-sm" data-resolve-wo="${escapeHtml(m.id)}">Resolve</button>` : `<span class="cell-sub">Closed</span>`}
-        </td>
-      `;
-      tr.querySelector("[data-resolve-wo]")?.addEventListener("click", () => {
-        m.status = "Resolved";
-        const veh = state.vehicles.find((v) => v.id === m.item);
-        if (veh && veh.status === "Maintenance") veh.status = "Ready";
-        saveState();
-        renderCurrentPage();
-        showToast(`Work order for ${m.item} resolved.`);
-      });
-      tbody.append(tr);
-    });
-    setTxt("maint-count-label", `Showing ${filtered.length} of ${orders.length} work orders`);
-  };
-
-  const renderReports = () => {
-    const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-    setTxt("rep-vehicles", String(state.vehicles.length));
-    setTxt("rep-routes", String(state.deliveries.length));
-    setTxt("rep-sessions", String(state.chargingSessions.length));
-    setTxt("rep-orders", String(state.maintenance.filter((m) => m.status === "Open").length));
-  };
-
-  const renderCurrentPage = () => {
+  function renderActivePage() {
     renderNotifications();
     if (page === "overview") renderOverview();
     else if (page === "fleet") renderFleet();
@@ -908,201 +1036,316 @@
     else if (page === "stations") renderStations();
     else if (page === "maintenance") renderMaintenance();
     else if (page === "reports") renderReports();
-  };
+  }
 
-  // Wire Filter Pills & Searches
-  document.querySelectorAll("[data-filter-group]").forEach((group) => {
-    group.querySelectorAll("button[data-filter], button[data-range]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        group.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-        renderCurrentPage();
-      });
-    });
-  });
+  /* -------------------- Interactive Action Handlers -------------------- */
+  function bindInteractiveEvents() {
+    initFilterGroup("fleet-filters", (v) => { fleetFilter = v; renderFleet(); });
+    initFilterGroup("deliveries-filters", (v) => { delFilter = v; renderDeliveries(); });
+    initFilterGroup("charging-filters", (v) => { chgFilter = v; renderCharging(); });
+    initFilterGroup("stations-filters", (v) => { stFilter = v; renderStations(); });
+    initFilterGroup("maint-filters", (v) => { mtFilter = v; renderMaintenance(); });
 
-  ["overview-search", "fleet-search", "deliveries-search"].forEach((id) => {
-    document.getElementById(id)?.addEventListener("input", renderCurrentPage);
-  });
+    document.getElementById("overview-search")?.addEventListener("input", renderOverview);
+    document.getElementById("fleet-search")?.addEventListener("input", renderFleet);
+    document.getElementById("deliveries-search")?.addEventListener("input", renderDeliveries);
 
-  document.getElementById("overview-timeframe")?.addEventListener("change", renderCurrentPage);
+    // Simulation ticks & disruptions
+    document.addEventListener("click", async (event) => {
+      const tickBtn = event.target.closest("[data-sim-tick]");
+      if (tickBtn) {
+        const hrs = Number(tickBtn.getAttribute("data-sim-tick") || 1);
+        if (appState.online) {
+          try {
+            const res = await probeAndRequest(`/api/simulation/tick?hours=${hrs}`, { method: "POST" });
+            showToast(res.last_tick_note || `Simulated +${hrs}h in Nagpur.`);
+            await loadBackendData(false);
+            return;
+          } catch (e) { showToast(`Simulation failed: ${e.message}`); }
+        } else {
+          appState.summary.environment.sim_hour = (appState.summary.environment.sim_hour + hrs) % 24;
+          showToast(`Physics Fallback simulated +${hrs}h.`);
+          renderOverview();
+        }
+      }
 
-  // Overview Optimization & Modals
-  document.getElementById("btn-optimize-routes")?.addEventListener("click", () => {
-    let updated = 0;
-    const readyVehicles = state.vehicles.filter((v) => v.status === "Ready" && v.soc >= 70).sort((a, b) => b.soc - a.soc);
-    state.deliveries.forEach((d) => {
-      if (d.status === "Charging Hold" && readyVehicles.length) {
-        const candidate = readyVehicles.shift();
-        d.vehicleId = candidate.id;
-        d.status = "Ready";
-        candidate.assignment = d.routeName;
-        updated += 1;
+      const disBtn = event.target.closest("[data-disruption]");
+      if (disBtn) {
+        const kind = disBtn.getAttribute("data-disruption");
+        if (appState.online) {
+          try {
+            const res = await probeAndRequest("/api/simulation/disruption", {
+              method: "POST",
+              body: JSON.stringify({ kind }),
+            });
+            showToast(res.message);
+            await loadBackendData(false);
+            return;
+          } catch (e) { showToast(`Disruption failed: ${e.message}`); }
+        }
+      }
+
+      const rescueBtn = event.target.closest("[data-rescue-code], #btn-dispatch-rescue");
+      if (rescueBtn) {
+        const code = rescueBtn.dataset.rescueCode || rescueBtn.dataset.rescueVehicle;
+        if (code && appState.online) {
+          try {
+            const res = await probeAndRequest(`/api/vehicles/${encodeURIComponent(code)}/rescue`, { method: "POST" });
+            showToast(`Rescue complete: ${res.vehicle.code} recharged at ${res.rescue_station.station_code}.`);
+            await loadBackendData(false);
+            return;
+          } catch (e) { showToast(`Rescue failed: ${e.message}`); }
+        }
+      }
+
+      const togCharge = event.target.closest("[data-toggle-charge-id]");
+      if (togCharge && appState.online) {
+        const vid = Number(togCharge.getAttribute("data-toggle-charge-id"));
+        const veh = appState.vehicles.find((v) => v.id === vid);
+        if (veh) {
+          const next = veh.status === "charging" ? "idle" : "charging";
+          try {
+            await probeAndRequest(`/api/vehicles/${vid}`, { method: "PATCH", body: JSON.stringify({ status: next }) });
+            showToast(`${veh.code} set to ${next}.`);
+            await loadBackendData(false);
+          } catch (e) { showToast(e.message); }
+        }
+      }
+
+      const resolveBtn = event.target.closest("[data-resolve-ticket]");
+      if (resolveBtn && appState.online) {
+        const tid = Number(resolveBtn.getAttribute("data-resolve-ticket"));
+        try {
+          await probeAndRequest(`/api/maintenance/${tid}/resolve`, { method: "PATCH" });
+          showToast(`Maintenance ticket #${tid} resolved.`);
+          await loadBackendData(false);
+        } catch (e) { showToast(e.message); }
       }
     });
-    if (updated) {
-      saveState();
-      renderCurrentPage();
-      showToast(`Reassigned ${updated} delayed route${updated > 1 ? "s" : ""} to high-SoC ready vehicles.`);
-    } else {
-      showToast("All planned routes already have ready vehicle assignments.");
-    }
-  });
 
-  document.getElementById("btn-shift-offpeak")?.addEventListener("click", () => {
-    let shifted = 0;
-    state.chargingSessions.forEach((c) => {
-      if (!c.isOffPeak && c.status !== "Completed") {
-        c.isOffPeak = true;
-        c.window = "10:00 PM – 12:00 AM";
-        c.status = "Scheduled";
-        shifted += 1;
+    // Optimize Pending Deliveries
+    document.getElementById("btn-optimize-routes")?.addEventListener("click", async () => {
+      if (appState.online) {
+        try {
+          const res = await probeAndRequest("/api/optimization/optimize-pending", { method: "POST" });
+          if (res.results?.length) appState.lastOptimization = res.results[0];
+          showToast(`Hybrid Optimizer assigned ${res.assigned} of ${res.processed} pending Nagpur orders.`);
+          await loadBackendData(false);
+          return;
+        } catch (e) { showToast(`Optimizer failed: ${e.message}`); }
+      }
+      const pending = appState.deliveries.find((d) => d.status === "pending");
+      if (pending && window.VoltRouteOptimizer) {
+        const opt = window.VoltRouteOptimizer.selectOptimalVehicleFallback(appState.vehicles, pending, 7.35, "moderate", 37.5);
+        appState.lastOptimization = opt;
+        if (opt.feasible && opt.selected_vehicle) {
+          pending.status = "assigned";
+          pending.assigned_vehicle_code = opt.selected_vehicle.vehicle_code;
+          pending.decision_explanation = opt.explanation;
+          saveOfflineState();
+        }
+        renderDeliveries();
+        showToast(opt.explanation);
       }
     });
-    saveState();
-    renderCurrentPage();
-    showToast(shifted ? `Moved ${shifted} charging session(s) to 10:00 PM off-peak window.` : "All active/upcoming sessions are already off-peak.");
-  });
 
-  // Modal Triggers, Close Controls & Dynamic Vehicle Selectors
-  const populateVehicleSelects = () => {
-    document.querySelectorAll('dialog select[name="vehicleId"]').forEach((select) => {
-      const current = select.value;
-      select.replaceChildren();
-      state.vehicles.forEach((v) => {
-        const opt = document.createElement("option");
-        opt.value = v.id;
-        opt.textContent = `${v.id} · ${v.model} (${v.soc}% SoC)`;
-        select.append(opt);
-      });
-      if (current && [...select.options].some((o) => o.value === current)) {
-        select.value = current;
+    // Optimize Charging Schedule
+    document.getElementById("btn-shift-offpeak")?.addEventListener("click", async () => {
+      if (appState.online) {
+        try {
+          const plan = await probeAndRequest("/api/charging/schedule/optimize", { method: "POST" });
+          appState.chargingPlan = plan;
+          showToast(`Solar/ToD scheduler aligned ${plan.scheduled_sessions.length} bays (best window ${plan.recommended_window_hour}).`);
+          await loadBackendData(false);
+        } catch (e) { showToast(`Charging schedule failed: ${e.message}`); }
+      } else {
+        showToast("Physics Fallback: Non-urgent bays shifted to 13:00 IST rooftop solar window.");
       }
     });
-  };
 
-  document.querySelectorAll("[data-open-dialog]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      populateVehicleSelects();
-      const dlg = document.getElementById(btn.dataset.openDialog);
-      if (dlg && typeof dlg.showModal === "function") dlg.showModal();
+    // New Delivery Order (Hybrid ML Optimizer)
+    document.getElementById("add-route-form")?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const fd = new FormData(event.target);
+      const origin = String(fd.get("originHub") || "MIHAN");
+      const dest = String(fd.get("destinationHub") || "Sitabuldi");
+      const payloadKg = Number(fd.get("payloadKg") || 420);
+      const priority = String(fd.get("priority") || "normal");
+      const deadlineMin = Number(fd.get("deadlineMin") || 65);
+      const rawDist = fd.get("distanceKm");
+      const distanceKm = rawDist ? Number(rawDist) : window.VoltRouteOptimizer?.roadDistanceKm(origin, dest) || 12.5;
+
+      if (appState.online) {
+        try {
+          const res = await probeAndRequest("/api/deliveries", {
+            method: "POST",
+            body: JSON.stringify({
+              origin_hub: origin,
+              destination_hub: dest,
+              distance_km: distanceKm,
+              payload_kg: payloadKg,
+              priority,
+              deadline_minutes: deadlineMin,
+              auto_assign: true,
+            }),
+          });
+          appState.lastOptimization = res.optimization;
+          event.target.closest("dialog")?.close();
+          await loadBackendData(false);
+          showToast(res.optimization?.explanation || `Created ${res.delivery.code}`);
+          return;
+        } catch (e) { showToast(`Order failed: ${e.message}`); return; }
+      }
+
+      if (window.VoltRouteOptimizer) {
+        const order = {
+          id: Date.now(),
+          code: `ORD-NGP-${410 + appState.deliveries.length}`,
+          origin_hub: origin,
+          destination_hub: dest,
+          distance_km: distanceKm,
+          payload_kg: payloadKg,
+          priority,
+          deadline_minutes: deadlineMin,
+        };
+        const opt = window.VoltRouteOptimizer.selectOptimalVehicleFallback(appState.vehicles, order, 7.35, "moderate", 37.5);
+        appState.lastOptimization = opt;
+        order.status = opt.feasible ? "assigned" : "infeasible";
+        order.assigned_vehicle_code = opt.selected_vehicle?.vehicle_code || null;
+        order.predicted_energy_kwh = opt.selected_vehicle?.predicted_energy_kwh || null;
+        order.predicted_final_soc_pct = opt.selected_vehicle?.predicted_final_soc_pct || null;
+        order.predicted_eta_min = opt.selected_vehicle?.predicted_eta_min || null;
+        order.decision_explanation = opt.explanation;
+        appState.deliveries.unshift(order);
+        saveOfflineState();
+        event.target.closest("dialog")?.close();
+        renderActivePage();
+        showToast(opt.explanation);
+      }
     });
-  });
 
-  document.querySelectorAll("[data-close-dialog]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      btn.closest("dialog")?.close();
+    // Add Vehicle Form
+    document.getElementById("add-vehicle-form")?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const fd = new FormData(event.target);
+      const body = {
+        code: String(fd.get("code") || "").trim(),
+        name: String(fd.get("name") || "").trim(),
+        vehicle_model: String(fd.get("model") || "Tata Ace EV"),
+        hub: String(fd.get("hub") || "MIHAN"),
+        soc_pct: Number(fd.get("soc") || 85),
+        soh_pct: Number(fd.get("soh") || 95),
+      };
+      if (appState.online) {
+        try {
+          await probeAndRequest("/api/vehicles", { method: "POST", body: JSON.stringify(body) });
+          event.target.closest("dialog")?.close();
+          event.target.reset();
+          await loadBackendData(false);
+          showToast(`Registered ${body.code} into Nagpur fleet.`);
+          return;
+        } catch (e) { showToast(`Registration failed: ${e.message}`); return; }
+      }
+      showToast("FastAPI offline: connect backend to persist new vehicle registration.");
     });
-  });
 
-  // Add Vehicle Form
-  const addVehicleForm = document.getElementById("add-vehicle-form");
-  addVehicleForm?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const fd = new FormData(addVehicleForm);
-    const id = String(fd.get("id") || "").trim().toUpperCase();
-    const soc = Math.max(5, Math.min(100, Number(fd.get("soc") || 80)));
-    if (!id) return;
-    state.vehicles.unshift({
-      id,
-      model: String(fd.get("model") || "Ford E-Transit"),
-      depot: String(fd.get("depot") || "Depot A"),
-      soc,
-      rangeMi: Math.round(soc * 1.5),
-      health: 98,
-      assignment: "Unassigned",
-      status: soc < 35 ? "Charging" : "Ready"
+    // Schedule Charging Session Form
+    document.getElementById("add-charge-form")?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const fd = new FormData(event.target);
+      const body = {
+        vehicle_code: String(fd.get("vehicleCode") || "EV-NGP-07"),
+        station_code: String(fd.get("stationCode") || "CHG-MIHAN"),
+        target_soc_pct: Number(fd.get("targetSocPct") || 85),
+        start_hour: Number(fd.get("startHour") || 13),
+      };
+      if (appState.online) {
+        try {
+          await probeAndRequest("/api/charging/sessions", { method: "POST", body: JSON.stringify(body) });
+          event.target.closest("dialog")?.close();
+          await loadBackendData(false);
+          showToast(`Scheduled charging session for ${body.vehicle_code} at ${body.station_code}.`);
+          return;
+        } catch (e) { showToast(`Scheduling failed: ${e.message}`); return; }
+      }
     });
-    saveState();
-    addVehicleForm.reset();
-    document.getElementById("dialog-add-vehicle")?.close();
-    renderCurrentPage();
-    showToast(`Added vehicle ${id} to fleet roster.`);
-  });
 
-  // Add Delivery Route Form
-  const addRouteForm = document.getElementById("add-route-form");
-  addRouteForm?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const fd = new FormData(addRouteForm);
-    const routeName = String(fd.get("routeName") || "").trim();
-    const distanceMi = Math.max(5, Number(fd.get("distanceMi") || 30));
-    const vehicleId = String(fd.get("vehicleId") || "EV-156");
-    const veh = state.vehicles.find((v) => v.id === vehicleId);
-    if (!routeName) return;
-    state.deliveries.unshift({
-      id: `R-${Date.now().toString().slice(-3)}`,
-      routeName,
-      routeCode: `E-${Math.floor(10 + Math.random() * 89)}`,
-      departure: String(fd.get("departure") || "10:00 AM"),
-      depot: veh?.depot || "Depot A",
-      stops: Math.max(1, Number(fd.get("stops") || 10)),
-      vehicleId,
-      distanceMi,
-      energyKwh: Math.round(distanceMi * 1.52),
-      status: veh && veh.status === "Charging" ? "Charging Hold" : "Ready"
+    // Maintenance Work Order Form
+    document.getElementById("add-maint-form")?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const fd = new FormData(event.target);
+      const body = {
+        vehicle_code: String(fd.get("vehicleCode") || "").trim(),
+        severity: String(fd.get("severity") || "medium"),
+        due_date: String(fd.get("dueDate") || "Today"),
+        issue: String(fd.get("issue") || "").trim(),
+      };
+      if (appState.online) {
+        try {
+          await probeAndRequest("/api/maintenance", { method: "POST", body: JSON.stringify(body) });
+          event.target.closest("dialog")?.close();
+          event.target.reset();
+          await loadBackendData(false);
+          showToast(`Created work order for ${body.vehicle_code}.`);
+          return;
+        } catch (e) { showToast(`Ticket error: ${e.message}`); return; }
+      }
     });
-    if (veh) veh.assignment = routeName;
-    saveState();
-    addRouteForm.reset();
-    document.getElementById("dialog-add-route")?.close();
-    renderCurrentPage();
-    showToast(`Planned route "${routeName}" with ${vehicleId}.`);
-  });
 
-  // Add Charging Session Form
-  const addChargeForm = document.getElementById("add-charge-form");
-  addChargeForm?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const fd = new FormData(addChargeForm);
-    const vehicleId = String(fd.get("vehicleId") || "EV-087");
-    const veh = state.vehicles.find((v) => v.id === vehicleId);
-    const windowVal = String(fd.get("window") || "10:00 PM – 12:00 AM");
-    const isOffPeak = windowVal.includes("PM") || windowVal.includes("AM (Off-Peak)");
-    state.chargingSessions.unshift({
-      id: `CS-${Date.now().toString().slice(-3)}`,
-      vehicleId,
-      model: veh?.model || "Ford E-Transit",
-      depot: String(fd.get("depot") || veh?.depot || "Depot A"),
-      port: String(fd.get("port") || "Port 01"),
-      window: windowVal.replace(" (Off-Peak)", ""),
-      isOffPeak,
-      soc: veh?.soc ?? 55,
-      energyKwh: Math.max(8, Number(fd.get("energyKwh") || 30)),
-      status: "Scheduled"
+    // CSV / JSON Exports + PDF Print
+    document.getElementById("btn-print-pdf")?.addEventListener("click", () => {
+      window.print();
     });
-    saveState();
-    addChargeForm.reset();
-    document.getElementById("dialog-add-charge")?.close();
-    renderCurrentPage();
-    showToast(`Scheduled charging session for ${vehicleId}.`);
-  });
 
-  // Add Maintenance Work Order Form
-  const addMaintForm = document.getElementById("add-maint-form");
-  addMaintForm?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const fd = new FormData(addMaintForm);
-    const item = String(fd.get("item") || "").trim();
-    const issue = String(fd.get("issue") || "").trim();
-    if (!item || !issue) return;
-    state.maintenance.unshift({
-      id: `WO-${Date.now().toString().slice(-3)}`,
-      item,
-      sub: String(fd.get("type") || "Vehicle") === "Vehicle" ? "Fleet EV Unit" : "Depot Charger",
-      type: String(fd.get("type") || "Vehicle"),
-      depot: String(fd.get("depot") || "Depot A"),
-      issue,
-      due: String(fd.get("due") || "Today"),
-      assignee: String(fd.get("assignee") || "Depot team"),
-      priority: String(fd.get("priority") || "Normal"),
-      status: "Open"
+    document.addEventListener("click", async (event) => {
+      const btn = event.target.closest("[data-export]");
+      if (!btn) return;
+      const datasetKey = btn.getAttribute("data-export");
+      const format = btn.getAttribute("data-format") || "csv";
+      let reportBundle = appState.reports;
+      if (appState.online && !reportBundle) {
+        try {
+          reportBundle = await probeAndRequest("/api/analytics/reports");
+          appState.reports = reportBundle;
+        } catch {}
+      }
+      const fallbackMap = {
+        daily_fleet: appState.vehicles,
+        fleet: appState.vehicles,
+        ml_predictions: appState.deliveries,
+        optimization: appState.deliveries,
+        deliveries: appState.deliveries,
+        battery_health: appState.vehicles,
+        charging_schedule: appState.sessions,
+        charging: appState.sessions,
+        maintenance: appState.tickets,
+      };
+      const rows = (reportBundle && reportBundle[datasetKey]) || fallbackMap[datasetKey] || [];
+      if (!rows.length) { showToast("No rows available to export."); return; }
+
+      let content = "";
+      let mime = "text/csv;charset=utf-8";
+      if (format === "json") {
+        content = JSON.stringify(rows, null, 2);
+        mime = "application/json;charset=utf-8";
+      } else {
+        const headers = Object.keys(rows[0]);
+        const escCsv = (v) => `"${String(v ?? "").replaceAll('"', '""')}"`;
+        content = [headers.join(","), ...rows.map((r) => headers.map((h) => escCsv(r[h])).join(","))].join("\n");
+      }
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `voltroute_${datasetKey}.${format}`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported voltroute_${datasetKey}.${format} (${rows.length} rows).`);
     });
-    saveState();
-    addMaintForm.reset();
-    document.getElementById("dialog-add-maint")?.close();
-    renderCurrentPage();
-    showToast(`Logged work order for ${item}.`);
-  });
+  }
 
-  renderCurrentPage();
+  /* -------------------- Bootstrap -------------------- */
+  initThemeAndChrome();
+  bindInteractiveEvents();
+  loadBackendData(false);
 })();

@@ -1,0 +1,98 @@
+{
+  "model_key": "delivery_eta",
+  "model_name": "Delivery ETA Predictor",
+  "task_type": "regression",
+  "model_version": "1.0.0-nagpur",
+  "trained_at": "2026-12-19T17:47:22+00:00",
+  "artifact_file": "delivery_eta_model.joblib",
+  "selected_algorithm": "GradientBoostingRegressor",
+  "features": [
+    "distance_km",
+    "avg_speed_kmph",
+    "traffic_condition",
+    "delivery_priority",
+    "vehicle_model",
+    "hour_of_day",
+    "stop_duration_min"
+  ],
+  "target": "delivery_duration_min",
+  "sample_counts": {
+    "train": 1680,
+    "val": 360,
+    "test": 360
+  },
+  "test_metrics": {
+    "mae": 2.4266,
+    "rmse": 3.2789,
+    "r2": 0.9683
+  },
+  "val_metrics": {
+    "mae": 2.3675,
+    "rmse": 4.0679,
+    "r2": 0.9587
+  },
+  "physics_baseline_test_metrics": {
+    "mae": 3.2606,
+    "rmse": 3.9217,
+    "r2": 0.9547
+  },
+  "candidate_comparison": [
+    {
+      "algorithm": "Ridge Baseline",
+      "fit_time_ms": 10.1,
+      "val": {
+        "mae": 3.6797,
+        "rmse": 5.5431,
+        "r2": 0.9233
+      },
+      "test": {
+        "mae": 3.6777,
+        "rmse": 5.1667,
+        "r2": 0.9213
+      }
+    },
+    {
+      "algorithm": "RandomForestRegressor",
+      "fit_time_ms": 138.3,
+      "val": {
+        "mae": 2.711,
+        "rmse": 4.9831,
+        "r2": 0.938
+      },
+      "test": {
+        "mae": 2.9508,
+        "rmse": 4.445,
+        "r2": 0.9418
+      }
+    },
+    {
+      "algorithm": "GradientBoostingRegressor",
+      "fit_time_ms": 383.7,
+      "val": {
+        "mae": 2.3675,
+        "rmse": 4.0679,
+        "r2": 0.9587
+      },
+      "test": {
+        "mae": 2.4266,
+        "rmse": 3.2789,
+        "r2": 0.9683
+      }
+    },
+    {
+      "algorithm": "HistGradientBoostingRegressor",
+      "fit_time_ms": 194.4,
+      "val": {
+        "mae": 2.516,
+        "rmse": 5.1332,
+        "r2": 0.9342
+      },
+      "test": {
+        "mae": 2.5432,
+        "rmse": 3.7463,
+        "r2": 0.9586
+      }
+    }
+  ],
+  "notes": "Predicts travel + dwell ETA in minutes for deadline feasibility checks across Nagpur corridors."
+}

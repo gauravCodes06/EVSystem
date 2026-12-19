@@ -1,0 +1,222 @@
+{
+  "model_key": "battery_health_tier",
+  "model_name": "Battery Degradation Risk Category Classifier",
+  "task_type": "classification",
+  "model_version": "1.0.0-nagpur",
+  "trained_at": "2026-12-19T17:47:26+00:00",
+  "artifact_file": "battery_health_classifier.joblib",
+  "selected_algorithm": "RandomForestClassifier",
+  "features": [
+    "soh_pct",
+    "deep_discharge_freq",
+    "fast_charging_freq",
+    "avg_temp_c",
+    "charging_cycles",
+    "battery_age_months"
+  ],
+  "target": "risk_category",
+  "sample_counts": {
+    "train": 1120,
+    "val": 240,
+    "test": 240
+  },
+  "test_metrics": {
+    "accuracy": 0.9083,
+    "precision_weighted": 0.9087,
+    "recall_weighted": 0.9083,
+    "f1_weighted": 0.9081
+  },
+  "val_metrics": {
+    "accuracy": 0.9417,
+    "precision_weighted": 0.9411,
+    "recall_weighted": 0.9417,
+    "f1_weighted": 0.9411
+  },
+  "confusion_matrix": {
+    "labels": [
+      "low",
+      "moderate",
+      "high"
+    ],
+    "matrix": [
+      [
+        49,
+        9,
+        0
+      ],
+      [
+        8,
+        140,
+        1
+      ],
+      [
+        0,
+        4,
+        29
+      ]
+    ]
+  },
+  "candidate_comparison": [
+    {
+      "algorithm": "LogisticRegression Baseline",
+      "fit_time_ms": 14.6,
+      "val": {
+        "accuracy": 0.9375,
+        "precision_weighted": 0.9367,
+        "recall_weighted": 0.9375,
+        "f1_weighted": 0.9366
+      },
+      "test": {
+        "accuracy": 0.9042,
+        "precision_weighted": 0.9041,
+        "recall_weighted": 0.9042,
+        "f1_weighted": 0.9034
+      },
+      "confusion_matrix": {
+        "labels": [
+          "low",
+          "moderate",
+          "high"
+        ],
+        "matrix": [
+          [
+            47,
+            11,
+            0
+          ],
+          [
+            5,
+            140,
+            4
+          ],
+          [
+            0,
+            3,
+            30
+          ]
+        ]
+      }
+    },
+    {
+      "algorithm": "RandomForestClassifier",
+      "fit_time_ms": 161.5,
+      "val": {
+        "accuracy": 0.9417,
+        "precision_weighted": 0.9411,
+        "recall_weighted": 0.9417,
+        "f1_weighted": 0.9411
+      },
+      "test": {
+        "accuracy": 0.9083,
+        "precision_weighted": 0.9087,
+        "recall_weighted": 0.9083,
+        "f1_weighted": 0.9081
+      },
+      "confusion_matrix": {
+        "labels": [
+          "low",
+          "moderate",
+          "high"
+        ],
+        "matrix": [
+          [
+            49,
+            9,
+            0
+          ],
+          [
+            8,
+            140,
+            1
+          ],
+          [
+            0,
+            4,
+            29
+          ]
+        ]
+      }
+    },
+    {
+      "algorithm": "GradientBoostingClassifier",
+      "fit_time_ms": 1042.3,
+      "val": {
+        "accuracy": 0.9333,
+        "precision_weighted": 0.9331,
+        "recall_weighted": 0.9333,
+        "f1_weighted": 0.9324
+      },
+      "test": {
+        "accuracy": 0.9292,
+        "precision_weighted": 0.9295,
+        "recall_weighted": 0.9292,
+        "f1_weighted": 0.9288
+      },
+      "confusion_matrix": {
+        "labels": [
+          "low",
+          "moderate",
+          "high"
+        ],
+        "matrix": [
+          [
+            51,
+            7,
+            0
+          ],
+          [
+            5,
+            143,
+            1
+          ],
+          [
+            0,
+            4,
+            29
+          ]
+        ]
+      }
+    },
+    {
+      "algorithm": "HistGradientBoostingClassifier",
+      "fit_time_ms": 454.9,
+      "val": {
+        "accuracy": 0.9292,
+        "precision_weighted": 0.9292,
+        "recall_weighted": 0.9292,
+        "f1_weighted": 0.9287
+      },
+      "test": {
+        "accuracy": 0.9125,
+        "precision_weighted": 0.9138,
+        "recall_weighted": 0.9125,
+        "f1_weighted": 0.9115
+      },
+      "confusion_matrix": {
+        "labels": [
+          "low",
+          "moderate",
+          "high"
+        ],
+        "matrix": [
+          [
+            49,
+            9,
+            0
+          ],
+          [
+            5,
+            143,
+            1
+          ],
+          [
+            0,
+            6,
+            27
+          ]
+        ]
+      }
+    }
+  ],
+  "notes": "Operational risk tier classifier (low/moderate/high); distinguishes risk monitoring from lab diagnostics."
+}

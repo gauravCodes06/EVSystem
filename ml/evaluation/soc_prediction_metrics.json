@@ -1,0 +1,99 @@
+{
+  "model_key": "soc_prediction",
+  "model_name": "Battery State of Charge (SoC) Predictor",
+  "task_type": "regression",
+  "model_version": "1.0.0-nagpur",
+  "trained_at": "2026-12-19T17:47:21+00:00",
+  "artifact_file": "soc_prediction_model.joblib",
+  "selected_algorithm": "HistGradientBoostingRegressor",
+  "features": [
+    "initial_soc_pct",
+    "battery_capacity_kwh",
+    "distance_km",
+    "predicted_energy_kwh",
+    "vehicle_efficiency_kwh_per_km",
+    "payload_kg",
+    "traffic_multiplier",
+    "charging_energy_kwh"
+  ],
+  "target": "final_soc_pct",
+  "sample_counts": {
+    "train": 1680,
+    "val": 360,
+    "test": 360
+  },
+  "test_metrics": {
+    "mae": 1.3584,
+    "rmse": 2.7372,
+    "r2": 0.9903
+  },
+  "val_metrics": {
+    "mae": 1.3491,
+    "rmse": 2.2387,
+    "r2": 0.9936
+  },
+  "physics_baseline_test_metrics": {
+    "mae": 0.6919,
+    "rmse": 1.9002,
+    "r2": 0.9953
+  },
+  "candidate_comparison": [
+    {
+      "algorithm": "Ridge Baseline",
+      "fit_time_ms": 7.2,
+      "val": {
+        "mae": 2.9125,
+        "rmse": 4.2106,
+        "r2": 0.9773
+      },
+      "test": {
+        "mae": 2.6587,
+        "rmse": 4.2392,
+        "r2": 0.9768
+      }
+    },
+    {
+      "algorithm": "RandomForestRegressor",
+      "fit_time_ms": 152.7,
+      "val": {
+        "mae": 1.3652,
+        "rmse": 2.9303,
+        "r2": 0.989
+      },
+      "test": {
+        "mae": 1.3036,
+        "rmse": 2.9635,
+        "r2": 0.9887
+      }
+    },
+    {
+      "algorithm": "GradientBoostingRegressor",
+      "fit_time_ms": 437.2,
+      "val": {
+        "mae": 1.4007,
+        "rmse": 2.4442,
+        "r2": 0.9924
+      },
+      "test": {
+        "mae": 1.4328,
+        "rmse": 3.0946,
+        "r2": 0.9876
+      }
+    },
+    {
+      "algorithm": "HistGradientBoostingRegressor",
+      "fit_time_ms": 215.6,
+      "val": {
+        "mae": 1.3491,
+        "rmse": 2.2387,
+        "r2": 0.9936
+      },
+      "test": {
+        "mae": 1.3584,
+        "rmse": 2.7372,
+        "r2": 0.9903
+      }
+    }
+  ],
+  "notes": "Hard-clamped to [0, 100]% at inference; safety rules prevent overriding the 20% operational reserve."
+}

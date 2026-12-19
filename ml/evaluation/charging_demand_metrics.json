@@ -1,0 +1,100 @@
+{
+  "model_key": "charging_demand",
+  "model_name": "Depot Charging Demand Forecaster",
+  "task_type": "regression",
+  "model_version": "1.0.0-nagpur",
+  "trained_at": "2026-12-19T17:47:23+00:00",
+  "artifact_file": "charging_demand_model.joblib",
+  "selected_algorithm": "GradientBoostingRegressor",
+  "features": [
+    "hour_of_day",
+    "day_of_week",
+    "avg_fleet_soc_pct",
+    "fleet_utilization_pct",
+    "upcoming_deliveries_count",
+    "prev_hour_demand_kw",
+    "rolling_3h_demand_kw",
+    "solar_generation_kw",
+    "electricity_tariff_inr_per_kwh"
+  ],
+  "target": "charging_load_kw",
+  "sample_counts": {
+    "train": 1512,
+    "val": 324,
+    "test": 324
+  },
+  "test_metrics": {
+    "mae": 2.9213,
+    "rmse": 3.9732,
+    "r2": 0.9912
+  },
+  "val_metrics": {
+    "mae": 3.343,
+    "rmse": 4.2977,
+    "r2": 0.9892
+  },
+  "physics_baseline_test_metrics": {
+    "mae": 6.8263,
+    "rmse": 9.6456,
+    "r2": 0.9481
+  },
+  "candidate_comparison": [
+    {
+      "algorithm": "Ridge AR-Lag Baseline",
+      "fit_time_ms": 7.1,
+      "val": {
+        "mae": 4.1223,
+        "rmse": 5.492,
+        "r2": 0.9824
+      },
+      "test": {
+        "mae": 4.0429,
+        "rmse": 5.4719,
+        "r2": 0.9833
+      }
+    },
+    {
+      "algorithm": "RandomForestRegressor",
+      "fit_time_ms": 137.7,
+      "val": {
+        "mae": 3.4731,
+        "rmse": 4.5274,
+        "r2": 0.988
+      },
+      "test": {
+        "mae": 3.0047,
+        "rmse": 4.0934,
+        "r2": 0.9906
+      }
+    },
+    {
+      "algorithm": "GradientBoostingRegressor",
+      "fit_time_ms": 433.8,
+      "val": {
+        "mae": 3.343,
+        "rmse": 4.2977,
+        "r2": 0.9892
+      },
+      "test": {
+        "mae": 2.9213,
+        "rmse": 3.9732,
+        "r2": 0.9912
+      }
+    },
+    {
+      "algorithm": "HistGradientBoostingRegressor",
+      "fit_time_ms": 207.3,
+      "val": {
+        "mae": 3.4396,
+        "rmse": 4.6115,
+        "r2": 0.9876
+      },
+      "test": {
+        "mae": 3.06,
+        "rmse": 4.1534,
+        "r2": 0.9904
+      }
+    }
+  ],
+  "notes": "DISCLOSURE: Trained on strictly chronologically split simulated Nagpur 90-day hourly depot demand telemetry."
+}

@@ -7,12 +7,13 @@
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("voltfleet-color-scheme")??"light dark";}catch{}</script>
   <meta name="text-scale" content="scale">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <title>Stations — VoltFleet Operations</title>
+  <title>Live Nagpur Map &amp; Stations — VoltRoute AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="styles.css">
+  <script src="optimizer.js" defer></script>
   <script src="app.js" defer></script>
   <script src="stations-map.js" defer></script>
 </head>
@@ -33,12 +34,15 @@
             </button>
           </div>
           <div class="depot-control">
-            <label for="depot-filter">Active Depot Scope</label>
+            <label for="depot-filter">Active Hub Scope</label>
             <select id="depot-filter">
-              <option value="all">All Depots (3)</option>
-              <option value="Depot A">Depot A — Central</option>
-              <option value="Depot B">Depot B — West</option>
-              <option value="Depot C">Depot C — Airport</option>
+              <option value="all">All Nagpur Hubs (6)</option>
+              <option value="MIHAN">MIHAN Cargo Depot</option>
+              <option value="Sitabuldi">Sitabuldi Zero Mile</option>
+              <option value="Hingna MIDC">Hingna MIDC Freight</option>
+              <option value="Dharampeth">Dharampeth Retail</option>
+              <option value="Wardha Road">Wardha Road Airport</option>
+              <option value="Mankapur">Mankapur North Ring</option>
             </select>
           </div>
           <p class="nav-section-label">Operations</p>
@@ -61,9 +65,9 @@
           </nav>
           <div class="sidebar-footer">
             <div class="sidebar-util-card">
-              <strong>Northstar Logistics</strong>
-              <p>Changes save locally in this browser across all workspace views.</p>
-              <div class="sidebar-links-row"><a href="index.html">Public site</a><button type="button" data-reset-demo>Reset demo data</button></div>
+              <strong>VoltRoute AI · Nagpur</strong>
+              <p>FastAPI + ML backend with automatic Physics Fallback when offline.</p>
+              <div class="sidebar-links-row"><a href="index.html">Public site</a><button type="button" data-reset-demo>Reset scenario</button></div>
             </div>
             <div class="profile-row"><span class="avatar" aria-hidden="true">JD</span><div class="profile-meta"><strong>Jordan Davis</strong><small>Fleet Manager</small></div></div>
           </div>
@@ -81,6 +85,8 @@
           <div class="breadcrumbs"><a href="file.html">Workspace</a><span aria-hidden="true">/</span><strong>Stations</strong></div>
         </div>
         <div class="topbar-actions">
+          <span id="ml-api-pill" class="ml-status-pill" aria-live="polite">Connecting ML API...</span>
+          <button id="btn-retry-api" class="btn btn-ghost btn-sm" type="button" hidden>Retry</button>
           <span class="topbar-date" data-current-date></span>
           <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch theme">
             <svg class="theme-icon-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
@@ -117,6 +123,14 @@
           <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Offline</span></div><div class="kpi-value num" id="st-off">1</div><div class="kpi-meta">Requires technician review</div></article>
         </section>
 
+        <div id="stations-rescue-banner" class="rescue-banner" role="alert" hidden>
+          <div>
+            <strong>Low-Battery Emergency Rescue Active:</strong>
+            <span id="stations-rescue-text">Monitoring vehicles below 20% safety reserve.</span>
+          </div>
+          <button id="btn-dispatch-rescue" class="btn btn-primary btn-sm" type="button">Dispatch Emergency Rescue</button>
+        </div>
+
         <article class="panel">
           <div class="panel-head">
             <div><h2>Depot Charger Ports</h2><p>Filter by availability or toggle port status</p></div>
@@ -137,41 +151,41 @@
         <article class="panel" aria-labelledby="station-map-title">
           <div class="panel-head">
             <div>
-              <h2 id="station-map-title">Depot Map &amp; Road Condition Feedback</h2>
-              <p>Locate depots, inspect stations, and save road hazard pins locally</p>
+              <h2 id="station-map-title">Nagpur Live Fleet Map, Rescue Paths &amp; Road Feedback</h2>
+              <p>Track all 10 EVs, 6 Nagpur logistics hubs, charging bays, assigned delivery corridors, and low-SoC rescue paths</p>
             </div>
-            <span id="gmaps-badge" class="status-badge badge-neutral">Google Maps Key Needed</span>
+            <span id="gmaps-badge" class="status-badge badge-ready">Interactive Map Ready</span>
           </div>
           <div class="panel-body">
-            <form class="gmaps-key-box" id="gmaps-key-form">
-              <div class="gmaps-key-row">
-                <label class="visually-hidden" for="gmaps-key-input">Google Maps API Key</label>
-                <input class="vf-input" id="gmaps-key-input" name="apiKey" type="password" placeholder="Paste Google Maps API Key or Demo Key (AIza...)" autocomplete="off" spellcheck="false">
-                <button class="btn btn-primary" type="submit">Load Map</button>
-                <button class="btn btn-secondary" id="gmaps-key-clear" type="button">Clear Key</button>
-              </div>
-              <p class="gmaps-key-help">
-                Saved only in this browser (<code>localStorage</code>), never pushed to GitHub. Need a free prototyping key?
-                <a href="https://mapsplatform.google.com/maps-demo-key?utm_campaign=gmp_git_agentskills_v1" target="_blank" rel="noopener noreferrer">Get a Google Maps Demo Key</a>
-                (or restrict your own key in Google Cloud Console).
-              </p>
-            </form>
-
             <form class="station-map-search" id="station-map-search">
               <label class="visually-hidden" for="station-map-address">Depot address or place</label>
-              <input class="vf-input" id="station-map-address" name="address" type="search" placeholder="Enter a depot address or place" autocomplete="street-address">
+              <input class="vf-input" id="station-map-address" name="address" type="search" placeholder="Search city, depot address, or landmark (e.g., MIHAN Nagpur, Sitabuldi)..." autocomplete="street-address">
               <button class="btn btn-primary" type="submit">Find Location</button>
             </form>
-            <p class="station-map-status" id="station-map-status" role="status" aria-live="polite">Paste your Google Maps API key above and click Load Map.</p>
-            <div class="station-map" id="station-map" role="region" aria-label="Google map of charging station locations">
-              <p class="station-map-placeholder">Enter a valid Google Maps API key above to render the interactive Google Map.</p>
+            <p class="station-map-status" id="station-map-status" role="status" aria-live="polite">Loading interactive station map...</p>
+            <div class="station-map" id="station-map" role="region" aria-label="Interactive map of charging station locations">
+              <p class="station-map-placeholder">Loading interactive map...</p>
             </div>
-            <p class="gmaps-legal-note">
-              Google Maps integration is subject to the
-              <a href="https://maps.google.com/help/terms_maps/?utm_campaign=gmp_git_agentskills_v1" target="_blank" rel="noopener noreferrer">Google Maps End User Terms</a>
-              and
-              <a href="https://policies.google.com/privacy?utm_campaign=gmp_git_agentskills_v1" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>.
-            </p>
+
+            <details class="gmaps-disclosure">
+              <summary>Optional: Switch to Google Maps with your own API Key</summary>
+              <form class="gmaps-key-box" id="gmaps-key-form">
+                <div class="gmaps-key-row">
+                  <label class="visually-hidden" for="gmaps-key-input">Google Maps API Key</label>
+                  <input class="vf-input" id="gmaps-key-input" name="apiKey" type="password" placeholder="Paste Google Maps API Key or Demo Key (AIza...)" autocomplete="off" spellcheck="false">
+                  <button class="btn btn-primary" type="submit">Load Google Maps</button>
+                  <button class="btn btn-secondary" id="gmaps-key-clear" type="button">Use Default Map</button>
+                </div>
+                <p class="gmaps-key-help">
+                  Saved only in this browser (<code>localStorage</code>), never pushed to GitHub.
+                  <a href="https://mapsplatform.google.com/maps-demo-key?utm_campaign=gmp_git_agentskills_v1" target="_blank" rel="noopener noreferrer">Get a Google Maps Demo Key</a>
+                  ·
+                  <a href="https://maps.google.com/help/terms_maps/?utm_campaign=gmp_git_agentskills_v1" target="_blank" rel="noopener noreferrer">Google Maps Terms</a>
+                  ·
+                  <a href="https://policies.google.com/privacy?utm_campaign=gmp_git_agentskills_v1" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+                </p>
+              </form>
+            </details>
 
             <section class="road-feedback" aria-labelledby="road-feedback-title">
               <div class="road-feedback-heading">

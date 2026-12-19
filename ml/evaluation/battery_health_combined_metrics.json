@@ -1,0 +1,47 @@
+{
+  "model_key": "battery_health",
+  "model_name": "Battery Degradation Risk Engine (Score + Category)",
+  "task_type": "hybrid_regression_classification",
+  "model_version": "1.0.0-nagpur",
+  "trained_at": "2026-12-19T17:47:26+00:00",
+  "selected_algorithm": "Ridge Baseline + RandomForestClassifier",
+  "sample_counts": {
+    "train": 1120,
+    "val": 240,
+    "test": 240
+  },
+  "test_metrics": {
+    "mae": 0.0172,
+    "rmse": 0.0218,
+    "r2": 0.9757,
+    "accuracy": 0.9083,
+    "precision_weighted": 0.9087,
+    "recall_weighted": 0.9083,
+    "f1_weighted": 0.9081
+  },
+  "confusion_matrix": {
+    "labels": [
+      "low",
+      "moderate",
+      "high"
+    ],
+    "matrix": [
+      [
+        49,
+        9,
+        0
+      ],
+      [
+        8,
+        140,
+        1
+      ],
+      [
+        0,
+        4,
+        29
+      ]
+    ]
+  },
+  "disclaimer": "Estimates operational battery stress risk only; does not replace physical cell EIS/capacity diagnostics or assert exact Remaining Useful Life."
+}

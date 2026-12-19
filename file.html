@@ -7,12 +7,13 @@
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("voltfleet-color-scheme")??"light dark";}catch{}</script>
   <meta name="text-scale" content="scale">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <title>Overview — VoltFleet Operations</title>
+  <title>Command Center — VoltRoute AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="styles.css">
+  <script src="optimizer.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body data-page="overview">
@@ -33,12 +34,15 @@
           </div>
 
           <div class="depot-control">
-            <label for="depot-filter">Active Depot Scope</label>
+            <label for="depot-filter">Active Hub Scope</label>
             <select id="depot-filter">
-              <option value="all">All Depots (3)</option>
-              <option value="Depot A">Depot A — Central</option>
-              <option value="Depot B">Depot B — West</option>
-              <option value="Depot C">Depot C — Airport</option>
+              <option value="all">All Nagpur Hubs (6)</option>
+              <option value="MIHAN">MIHAN Cargo Depot</option>
+              <option value="Sitabuldi">Sitabuldi Zero Mile</option>
+              <option value="Hingna MIDC">Hingna MIDC Freight</option>
+              <option value="Dharampeth">Dharampeth Retail</option>
+              <option value="Wardha Road">Wardha Road Airport</option>
+              <option value="Mankapur">Mankapur North Ring</option>
             </select>
           </div>
 
@@ -64,11 +68,11 @@
 
           <div class="sidebar-footer">
             <div class="sidebar-util-card">
-              <strong>Northstar Logistics</strong>
-              <p>Changes save locally in this browser across all workspace views.</p>
+              <strong>VoltRoute AI · Nagpur</strong>
+              <p>FastAPI + ML backend with automatic Physics Fallback when offline.</p>
               <div class="sidebar-links-row">
                 <a href="index.html">Public site</a>
-                <button type="button" data-reset-demo>Reset demo data</button>
+                <button type="button" data-reset-demo>Reset scenario</button>
               </div>
             </div>
             <div class="profile-row">
@@ -98,6 +102,8 @@
         </div>
 
         <div class="topbar-actions">
+          <span id="ml-api-pill" class="ml-status-pill" aria-live="polite">Connecting ML API...</span>
+          <button id="btn-retry-api" class="btn btn-ghost btn-sm" type="button" hidden>Retry</button>
           <span class="topbar-date" data-current-date></span>
           <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch theme">
             <svg class="theme-icon-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
@@ -121,9 +127,9 @@
       <main id="main-content" class="page-body" tabindex="-1">
         <section class="page-header">
           <div>
-            <p class="page-kicker">Daily Dispatch &amp; Energy Summary</p>
+            <p class="page-kicker">VoltRoute AI · Nagpur R2 Command Center</p>
             <h1>Operations Overview</h1>
-            <p class="page-subtitle">Monitor active vehicle readiness, energy draw, and charging port availability.</p>
+            <p class="page-subtitle">Monitor live fleet energy, ML predictions vs simulated telemetry, battery reserve alerts, and solar savings.</p>
           </div>
           <div class="page-actions">
             <button class="btn btn-secondary" type="button" data-export="deliveries" data-format="csv">
@@ -132,10 +138,36 @@
             </button>
             <button class="btn btn-primary" type="button" data-open-dialog="dialog-add-route">
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-              <span>Plan Delivery Route</span>
+              <span>Smart Delivery Order</span>
             </button>
           </div>
         </section>
+
+        <section class="sim-bar" aria-label="Nagpur simulation controls">
+          <div class="sim-meta">
+            <span>Clock: <strong id="sim-clock-label">13:00 IST (Simulated)</strong></span>
+            <span>Traffic: <strong id="sim-traffic-label">moderate</strong></span>
+            <span>Ambient: <strong id="sim-temp-label">37.5 C</strong></span>
+            <span>Solar PV: <strong id="sim-solar-label">185 kW</strong></span>
+            <span>ToD Tariff: <strong id="sim-tariff-label">Rs 5.40/kWh</strong></span>
+          </div>
+          <div class="sim-actions">
+            <button class="btn btn-secondary btn-sm" type="button" data-sim-tick="1">Simulate +1h</button>
+            <button class="btn btn-secondary btn-sm" type="button" data-sim-tick="3">Simulate +3h</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-disruption="traffic_surge">Traffic Surge</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-disruption="peak_tariff">Peak Grid</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-disruption="low_battery_emergency">Low-SoC Emergency</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-disruption="restore_nominal">Restore Nominal</button>
+          </div>
+        </section>
+
+        <div id="overview-rescue-banner" class="rescue-banner" role="alert" hidden>
+          <div>
+            <strong>Critical Battery Alert (&lt;20% Reserve):</strong>
+            <span id="overview-rescue-text">EV below safety threshold.</span>
+          </div>
+          <a class="btn btn-secondary btn-sm" href="stations.html">Open Rescue Map</a>
+        </div>
 
         <section class="kpi-grid" aria-label="Fleet overview metrics">
           <article class="kpi-card">
@@ -143,18 +175,18 @@
               <span class="kpi-label">Vehicles Ready</span>
               <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg></span>
             </div>
-            <div class="kpi-value num"><span id="kpi-ready-val">6</span> <span class="kpi-unit" id="kpi-ready-total">/ 8</span></div>
-            <div class="kpi-progress" aria-hidden="true"><span id="kpi-ready-bar" style="width:75%"></span></div>
-            <div class="kpi-meta">Available or currently on route</div>
+            <div class="kpi-value num"><span id="kpi-ready-val">8</span> <span class="kpi-unit" id="kpi-ready-total">/ 10</span></div>
+            <div class="kpi-progress" aria-hidden="true"><span id="kpi-ready-bar" style="width:80%"></span></div>
+            <div class="kpi-meta" id="kpi-health-meta">Avg SoH 91.5% across 10 EVs</div>
           </article>
 
           <article class="kpi-card">
             <div class="kpi-top">
-              <span class="kpi-label">Planned Route Energy</span>
+              <span class="kpi-label">Simulated vs Predicted Load</span>
               <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg></span>
             </div>
-            <div class="kpi-value num"><span id="kpi-energy-val">394</span> <span class="kpi-unit">kWh</span></div>
-            <div class="kpi-meta"><span class="status-badge badge-ready">Within budget</span></div>
+            <div class="kpi-value num"><span id="kpi-energy-val">142.8</span> <span class="kpi-unit">kWh</span></div>
+            <div class="kpi-meta"><span class="status-badge badge-ready" id="kpi-pred-energy-badge">Predicted: 139.4 kWh</span></div>
           </article>
 
           <article class="kpi-card">
@@ -162,17 +194,17 @@
               <span class="kpi-label">Average Battery SoC</span>
               <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="16" height="10" x="2" y="7" rx="2"/><path d="M22 11v2"/></svg></span>
             </div>
-            <div class="kpi-value num" id="kpi-soc-val">70.4%</div>
-            <div class="kpi-meta">Across filtered fleet vehicles</div>
+            <div class="kpi-value num" id="kpi-soc-val">66.1%</div>
+            <div class="kpi-meta" id="kpi-charging-load-meta">Forecast charging load: 54.0 kW</div>
           </article>
 
           <article class="kpi-card">
             <div class="kpi-top">
-              <span class="kpi-label">Charger Ports Free</span>
+              <span class="kpi-label">Savings &amp; CO2 Avoided</span>
               <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span>
             </div>
-            <div class="kpi-value num"><span id="kpi-ports-val">7</span> <span class="kpi-unit" id="kpi-ports-total">/ 12</span></div>
-            <div class="kpi-meta"><a class="panel-link" href="stations.html">Manage depot ports</a></div>
+            <div class="kpi-value num"><span id="kpi-savings-val">Rs 348</span> <span class="kpi-unit" id="kpi-co2-val">· 118 kg CO2</span></div>
+            <div class="kpi-meta"><span id="kpi-ports-val">7</span> <span id="kpi-ports-total">/ 12</span> charger ports free · <a class="panel-link" href="stations.html">Map</a></div>
           </article>
         </section>
 
@@ -323,35 +355,52 @@
     </div>
     <form id="add-route-form">
       <div class="vf-dialog-body vf-form-grid">
-        <div class="vf-field full">
-          <label for="route-name">Route name <span aria-hidden="true">*</span></label>
-          <input class="vf-input" id="route-name" name="routeName" type="text" placeholder="Eastgate Morning Loop" required autofocus>
-        </div>
         <div class="vf-field">
-          <label for="route-vehicle">Assign vehicle</label>
-          <select class="vf-select" id="route-vehicle" name="vehicleId">
-            <option value="EV-156">EV-156 (Rivian EDV 500)</option>
-            <option value="EV-204">EV-204 (Ford E-Transit)</option>
-            <option value="EV-231">EV-231 (Ford E-Transit)</option>
-            <option value="EV-118">EV-118 (Rivian EDV 500)</option>
+          <label for="route-origin">Origin Hub <span aria-hidden="true">*</span></label>
+          <select class="vf-select" id="route-origin" name="originHub">
+            <option value="MIHAN">MIHAN</option>
+            <option value="Sitabuldi">Sitabuldi</option>
+            <option value="Hingna MIDC">Hingna MIDC</option>
+            <option value="Dharampeth">Dharampeth</option>
+            <option value="Wardha Road">Wardha Road</option>
+            <option value="Mankapur">Mankapur</option>
           </select>
         </div>
         <div class="vf-field">
-          <label for="route-departure">Departure</label>
-          <input class="vf-input" id="route-departure" name="departure" type="text" value="10:15 AM">
+          <label for="route-dest">Destination Hub <span aria-hidden="true">*</span></label>
+          <select class="vf-select" id="route-dest" name="destinationHub">
+            <option value="Sitabuldi">Sitabuldi</option>
+            <option value="MIHAN">MIHAN</option>
+            <option value="Hingna MIDC">Hingna MIDC</option>
+            <option value="Dharampeth">Dharampeth</option>
+            <option value="Wardha Road">Wardha Road</option>
+            <option value="Mankapur">Mankapur</option>
+          </select>
         </div>
         <div class="vf-field">
-          <label for="route-stops">Stops</label>
-          <input class="vf-input" id="route-stops" name="stops" type="number" min="1" max="60" value="12" required>
+          <label for="route-payload">Payload weight (kg)</label>
+          <input class="vf-input" id="route-payload" name="payloadKg" type="number" min="25" max="3500" value="420" required>
         </div>
         <div class="vf-field">
-          <label for="route-dist">Estimated distance (mi)</label>
-          <input class="vf-input" id="route-dist" name="distanceMi" type="number" min="5" max="250" value="38" required>
+          <label for="route-priority">Priority</label>
+          <select class="vf-select" id="route-priority" name="priority">
+            <option value="normal">normal</option>
+            <option value="express">express</option>
+            <option value="critical">critical</option>
+          </select>
+        </div>
+        <div class="vf-field">
+          <label for="route-deadline">Deadline (minutes)</label>
+          <input class="vf-input" id="route-deadline" name="deadlineMin" type="number" min="15" max="360" value="65" required>
+        </div>
+        <div class="vf-field">
+          <label for="route-dist">Corridor distance (km, optional)</label>
+          <input class="vf-input" id="route-dist" name="distanceKm" type="number" step="0.1" min="2" max="150" placeholder="Auto corridor km">
         </div>
       </div>
       <div class="vf-dialog-actions">
         <button class="btn btn-secondary" type="button" data-close-dialog>Cancel</button>
-        <button class="btn btn-primary" type="submit">Add Route</button>
+        <button class="btn btn-primary" type="submit">Optimize &amp; Assign EV</button>
       </div>
     </form>
   </dialog>

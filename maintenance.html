@@ -7,12 +7,13 @@
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("voltfleet-color-scheme")??"light dark";}catch{}</script>
   <meta name="text-scale" content="scale">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <title>Maintenance — VoltFleet Operations</title>
+  <title>Maintenance — VoltRoute AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="styles.css">
+  <script src="optimizer.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body data-page="maintenance">
@@ -32,12 +33,15 @@
             </button>
           </div>
           <div class="depot-control">
-            <label for="depot-filter">Active Depot Scope</label>
+            <label for="depot-filter">Active Hub Scope</label>
             <select id="depot-filter">
-              <option value="all">All Depots (3)</option>
-              <option value="Depot A">Depot A — Central</option>
-              <option value="Depot B">Depot B — West</option>
-              <option value="Depot C">Depot C — Airport</option>
+              <option value="all">All Nagpur Hubs (6)</option>
+              <option value="MIHAN">MIHAN Cargo Depot</option>
+              <option value="Sitabuldi">Sitabuldi Zero Mile</option>
+              <option value="Hingna MIDC">Hingna MIDC Freight</option>
+              <option value="Dharampeth">Dharampeth Retail</option>
+              <option value="Wardha Road">Wardha Road Airport</option>
+              <option value="Mankapur">Mankapur North Ring</option>
             </select>
           </div>
           <p class="nav-section-label">Operations</p>
@@ -60,9 +64,9 @@
           </nav>
           <div class="sidebar-footer">
             <div class="sidebar-util-card">
-              <strong>Northstar Logistics</strong>
-              <p>Changes save locally in this browser across all workspace views.</p>
-              <div class="sidebar-links-row"><a href="index.html">Public site</a><button type="button" data-reset-demo>Reset demo data</button></div>
+              <strong>VoltRoute AI · Nagpur</strong>
+              <p>FastAPI + ML backend with automatic Physics Fallback when offline.</p>
+              <div class="sidebar-links-row"><a href="index.html">Public site</a><button type="button" data-reset-demo>Reset scenario</button></div>
             </div>
             <div class="profile-row"><span class="avatar" aria-hidden="true">JD</span><div class="profile-meta"><strong>Jordan Davis</strong><small>Fleet Manager</small></div></div>
           </div>
@@ -80,6 +84,8 @@
           <div class="breadcrumbs"><a href="file.html">Workspace</a><span aria-hidden="true">/</span><strong>Maintenance</strong></div>
         </div>
         <div class="topbar-actions">
+          <span id="ml-api-pill" class="ml-status-pill" aria-live="polite">Connecting ML API...</span>
+          <button id="btn-retry-api" class="btn btn-ghost btn-sm" type="button" hidden>Retry</button>
           <span class="topbar-date" data-current-date></span>
           <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch theme">
             <svg class="theme-icon-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
@@ -164,13 +170,10 @@
     </div>
     <form id="add-maint-form">
       <div class="vf-dialog-body vf-form-grid">
-        <div class="vf-field"><label for="mt-item">Vehicle or Port ID <span aria-hidden="true">*</span></label><input class="vf-input" id="mt-item" name="item" type="text" placeholder="EV-118" required autofocus></div>
-        <div class="vf-field"><label for="mt-type">Category</label><select class="vf-select" id="mt-type" name="type"><option>Vehicle</option><option>Charger</option></select></div>
-        <div class="vf-field"><label for="mt-depot">Depot</label><select class="vf-select" id="mt-depot" name="depot"><option>Depot A</option><option>Depot B</option><option>Depot C</option></select></div>
-        <div class="vf-field"><label for="mt-priority">Priority</label><select class="vf-select" id="mt-priority" name="priority"><option>High</option><option>Normal</option><option>Scheduled</option></select></div>
-        <div class="vf-field"><label for="mt-due">Due</label><input class="vf-input" id="mt-due" name="due" type="text" value="Today"></div>
-        <div class="vf-field"><label for="mt-assignee">Assignee</label><input class="vf-input" id="mt-assignee" name="assignee" type="text" value="Depot team"></div>
-        <div class="vf-field full"><label for="mt-issue">Issue or Service Description <span aria-hidden="true">*</span></label><input class="vf-input" id="mt-issue" name="issue" type="text" placeholder="Inspect DC fast-charge port latch" required></div>
+        <div class="vf-field"><label for="mt-item">Vehicle Code <span aria-hidden="true">*</span></label><input class="vf-input" id="mt-item" name="vehicleCode" type="text" placeholder="EV-NGP-10" value="EV-NGP-10" required autofocus></div>
+        <div class="vf-field"><label for="mt-priority">Severity</label><select class="vf-select" id="mt-priority" name="severity"><option value="low">low</option><option value="medium" selected>medium</option><option value="high">high</option><option value="critical">critical</option></select></div>
+        <div class="vf-field"><label for="mt-due">Due</label><input class="vf-input" id="mt-due" name="dueDate" type="text" value="Today 17:00"></div>
+        <div class="vf-field full"><label for="mt-issue">Issue or Service Description <span aria-hidden="true">*</span></label><input class="vf-input" id="mt-issue" name="issue" type="text" placeholder="Inspect pack thermal cooling loop" required></div>
       </div>
       <div class="vf-dialog-actions">
         <button class="btn btn-secondary" type="button" data-close-dialog>Cancel</button>

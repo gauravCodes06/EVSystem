@@ -1,4 +1,4 @@
-// Source: Google Maps Platform Code Assist (dynamic library loader & AdvancedMarkerElement integration)
+// Source: Google Maps Platform Code Assist (for optional Google Maps mode via dynamic library loader)
 (() => {
   "use strict";
 
@@ -25,22 +25,32 @@
     return;
   }
 
-  let map;
-  let infoWindow;
-  let geocoder;
-  let PlaceClass;
-  let AdvancedMarkerClass;
-  let PinClass;
-  let searchMarker;
-  let draftMarker;
-  let selectedLocation;
+  let mode = "osm"; // "osm" (Leaflet + OpenStreetMap) or "google" (Google Maps JS API)
+  let osmMap = null;
+  let osmSearchMarker = null;
+  let osmDraftMarker = null;
+  let gMap = null;
+  let gInfoWindow = null;
+  let gGeocoder = null;
+  let gPlaceClass = null;
+  let gAdvMarkerClass = null;
+  let gPinClass = null;
+  let gSearchMarker = null;
+  let gDraftMarker = null;
+  let selectedLocation = null;
   let reports = [];
-  let mapsLoaded = false;
+  let osmFleetLayer = null;
+  let gFleetMarkers = [];
+  let gPolylines = [];
+  let lastLivePayload = null;
 
   const sampleDepots = [
-    { name: "Depot A — Central Hub", detail: "4 ports · 2x 150 kW, 2x 50 kW", position: { lat: 25.3176, lng: 82.9739 } },
-    { name: "Depot B — West Yard", detail: "4 ports · 2x 150 kW, 2x 50 kW", position: { lat: 25.2820, lng: 82.9560 } },
-    { name: "Depot C — Airport Corridor", detail: "4 ports · 2x 150 kW, 2x 50 kW", position: { lat: 25.4480, lng: 82.8590 } }
+    { name: "MIHAN Cargo Solar Superhub", detail: "4 ports · 120 kW DC + 90 kW PV", position: { lat: 21.0583, lng: 79.0264 } },
+    { name: "Sitabuldi Zero Mile Express Hub", detail: "2 ports · 60 kW DC + 35 kW PV", position: { lat: 21.1458, lng: 79.0806 } },
+    { name: "Hingna MIDC Industrial Dock", detail: "2 ports · 60 kW DC + 70 kW PV", position: { lat: 21.1017, lng: 78.9838 } },
+    { name: "Dharampeth West Retail Node", detail: "Last-mile delivery transfer zone", position: { lat: 21.1419, lng: 79.0596 } },
+    { name: "Wardha Road Airport Station", detail: "2 ports · 80 kW DC + 55 kW PV", position: { lat: 21.0964, lng: 79.0628 } },
+    { name: "Mankapur North Ring Chargers", detail: "2 ports · 45 kW DC + 45 kW PV", position: { lat: 21.1869, lng: 79.0762 } }
   ];
 
   const getStoredKey = () => {
@@ -48,8 +58,7 @@
       const localKey = (localStorage.getItem(GMAPS_KEY_STORAGE) || "").trim();
       if (localKey) return localKey;
     } catch {}
-    const configKey = (window.VOLTFLEET_MAPS_CONFIG?.apiKey || "").trim();
-    return configKey;
+    return (window.VOLTFLEET_MAPS_CONFIG?.apiKey || "").trim();
   };
 
   const setMapStatus = (message, isError = false) => {
@@ -131,135 +140,211 @@
     });
   };
 
-  const buildReportPopupContent = (report) => {
-    const content = document.createElement("div");
+  const buildPopupNode = (titleText, bodyText, footerText) => {
+    const box = document.createElement("div");
     const title = document.createElement("strong");
-    title.textContent = `${report.condition} · ${report.severity}`;
-    const description = document.createElement("p");
-    description.style.margin = "4px 0";
-    description.textContent = report.details;
-    const partner = document.createElement("small");
-    partner.textContent = `Reported by ${report.partner}`;
-    content.append(title, description, partner);
-    return content;
+    title.textContent = titleText;
+    const body = document.createElement("p");
+    body.style.margin = "4px 0";
+    body.textContent = bodyText;
+    box.append(title, body);
+    if (footerText) {
+      const footer = document.createElement("small");
+      footer.textContent = footerText;
+      box.append(footer);
+    }
+    return box;
   };
 
+  // --- Shared Feedback Marker Dispatcher ---
   const createFeedbackMarker = (report) => {
-    if (!map || !AdvancedMarkerClass || !PinClass) return;
-
     const palette = {
       Low: { bg: "#0284c7", border: "#075985", glyph: "L" },
       Moderate: { bg: "#d97706", border: "#92400e", glyph: "M" },
       High: { bg: "#dc2626", border: "#991b1b", glyph: "H" }
     };
     const style = palette[report.severity] || palette.Moderate;
-    const pin = new PinClass({
-      background: style.bg,
-      borderColor: style.border,
-      glyphColor: "#ffffff",
-      glyphText: style.glyph,
-      scale: 1.05
-    });
 
-    const marker = new AdvancedMarkerClass({
-      map,
-      position: report.location,
-      title: `${report.condition} · ${report.severity}`,
-      content: pin
-    });
-
-    marker.addListener("click", () => {
-      if (!infoWindow) return;
-      infoWindow.close();
-      infoWindow.setContent(buildReportPopupContent(report));
-      infoWindow.open({ map, anchor: marker });
-    });
-  };
-
-  const createDepotMarkers = () => {
-    if (!map || !AdvancedMarkerClass || !PinClass) return;
-    sampleDepots.forEach((depot, idx) => {
-      const pin = new PinClass({
-        background: "#0f766e",
-        borderColor: "#115e59",
+    if (mode === "google" && gMap && gAdvMarkerClass && gPinClass) {
+      const pin = new gPinClass({
+        background: style.bg,
+        borderColor: style.border,
         glyphColor: "#ffffff",
-        glyphText: String(idx + 1),
-        scale: 1.15
+        glyphText: style.glyph,
+        scale: 1.05
       });
-      const marker = new AdvancedMarkerClass({
-        map,
-        position: depot.position,
-        title: depot.name,
+      const marker = new gAdvMarkerClass({
+        map: gMap,
+        position: report.location,
+        title: `${report.condition} · ${report.severity}`,
         content: pin
       });
       marker.addListener("click", () => {
-        if (!infoWindow) return;
-        const box = document.createElement("div");
-        const h = document.createElement("strong");
-        h.textContent = depot.name;
-        const p = document.createElement("p");
-        p.style.margin = "4px 0 0";
-        p.textContent = depot.detail;
-        box.append(h, p);
-        infoWindow.close();
-        infoWindow.setContent(box);
-        infoWindow.open({ map, anchor: marker });
+        if (!gInfoWindow) return;
+        gInfoWindow.close();
+        gInfoWindow.setContent(buildPopupNode(`${report.condition} · ${report.severity}`, report.details, `Reported by ${report.partner}`));
+        gInfoWindow.open({ map: gMap, anchor: marker });
       });
-    });
+      return;
+    }
+
+    if (mode === "osm" && osmMap && window.L) {
+      const marker = window.L.circleMarker([report.location.lat, report.location.lng], {
+        radius: 8,
+        color: "#ffffff",
+        weight: 2,
+        fillColor: style.bg,
+        fillOpacity: 0.95
+      }).addTo(osmMap);
+      marker.bindPopup(buildPopupNode(`${report.condition} · ${report.severity}`, report.details, `Reported by ${report.partner}`));
+    }
   };
 
   const setDraftLocation = async (position) => {
     selectedLocation = { lat: position.lat, lng: position.lng };
-    const coordinates = `${position.lat.toFixed(5)}, ${position.lng.toFixed(5)}`;
-    setFeedbackLocation(`Pinned location: ${coordinates}`);
+    const coordsText = `${position.lat.toFixed(5)}, ${position.lng.toFixed(5)}`;
+    setFeedbackLocation(`Pinned location: ${coordsText}`);
 
-    if (map && AdvancedMarkerClass && PinClass) {
-      if (!draftMarker) {
-        const pin = new PinClass({
+    if (mode === "google" && gMap && gAdvMarkerClass && gPinClass) {
+      if (!gDraftMarker) {
+        const pin = new gPinClass({
           background: "#0ea5e9",
           borderColor: "#0369a1",
           glyphColor: "#ffffff",
           glyphText: "+",
           scale: 1.15
         });
-        draftMarker = new AdvancedMarkerClass({
-          map,
+        gDraftMarker = new gAdvMarkerClass({
+          map: gMap,
           position: selectedLocation,
           gmpDraggable: true,
           title: "Road report pin (drag to adjust)",
           content: pin
         });
-        draftMarker.addListener("dragend", () => {
-          const pos = draftMarker.position;
+        gDraftMarker.addListener("dragend", () => {
+          const pos = gDraftMarker.position;
           if (!pos) return;
           const lat = typeof pos.lat === "function" ? pos.lat() : pos.lat;
           const lng = typeof pos.lng === "function" ? pos.lng() : pos.lng;
           setDraftLocation({ lat, lng });
         });
       } else {
-        draftMarker.position = selectedLocation;
+        gDraftMarker.position = selectedLocation;
       }
-      map.panTo(selectedLocation);
+      gMap.panTo(selectedLocation);
+
+      if (gGeocoder) {
+        try {
+          const response = await gGeocoder.geocode({ location: selectedLocation });
+          if (response.results?.[0]) {
+            setFeedbackLocation(`Pinned near ${response.results[0].formatted_address}`);
+          }
+        } catch {}
+      }
+      return;
     }
 
-    if (geocoder) {
-      try {
-        const response = await geocoder.geocode({ location: selectedLocation });
-        if (response.results?.[0]) {
-          setFeedbackLocation(`Pinned near ${response.results[0].formatted_address}`);
-        }
-      } catch {
-        // Keep coordinate text cleanly if Geocoding API is disabled on a Demo/restricted key
+    if (mode === "osm" && osmMap && window.L) {
+      if (!osmDraftMarker) {
+        osmDraftMarker = window.L.marker([position.lat, position.lng], { draggable: true })
+          .addTo(osmMap)
+          .bindPopup("Pinned road report location (drag to adjust)");
+        osmDraftMarker.on("dragend", () => {
+          const pos = osmDraftMarker.getLatLng();
+          setDraftLocation({ lat: pos.lat, lng: pos.lng });
+        });
+      } else {
+        osmDraftMarker.setLatLng([position.lat, position.lng]);
       }
+      osmMap.panTo([position.lat, position.lng]);
+
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(position.lat)}&lon=${encodeURIComponent(position.lng)}`
+        );
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.display_name) {
+            setFeedbackLocation(`Pinned near ${data.display_name}`);
+          }
+        }
+      } catch {}
     }
   };
 
-  // Load Google Maps Dynamic Library Import Bootstrap
-  const loadGoogleMapsBootstrap = (apiKey) => {
-    if (window.google?.maps?.importLibrary) {
-      return Promise.resolve();
-    }
+  // --- Mode 1: Instant No-Key Default Map (Leaflet + OpenStreetMap) ---
+  const loadLeafletAssets = () => {
+    if (window.L) return Promise.resolve();
     return new Promise((resolve, reject) => {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+      document.head.append(link);
+
+      const script = document.createElement("script");
+      script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error("Could not load Leaflet map library."));
+      document.head.append(script);
+    });
+  };
+
+  const initializeOpenStreetMap = async () => {
+    mode = "osm";
+    try {
+      setBadgeState("Loading Map...", "badge-charging");
+      setMapStatus("Loading interactive OpenStreetMap depot view...");
+      await loadLeafletAssets();
+
+      mapElement.replaceChildren();
+      osmMap = window.L.map(mapElement, {
+        center: [sampleDepots[0].position.lat, sampleDepots[0].position.lng],
+        zoom: 11
+      });
+
+      window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(osmMap);
+
+      const bounds = [];
+      sampleDepots.forEach((depot) => {
+        const coords = [depot.position.lat, depot.position.lng];
+        bounds.push(coords);
+        const depotPin = window.L.circleMarker(coords, {
+          radius: 9,
+          color: "#ffffff",
+          weight: 2.5,
+          fillColor: "#0f766e",
+          fillOpacity: 1
+        }).addTo(osmMap);
+        depotPin.bindPopup(buildPopupNode(depot.name, depot.detail));
+      });
+      if (bounds.length) {
+        osmMap.fitBounds(bounds, { padding: [36, 36] });
+      }
+      osmFleetLayer = window.L.layerGroup().addTo(osmMap);
+
+      reports.forEach(createFeedbackMarker);
+      if (lastLivePayload) renderLiveFleet(lastLivePayload);
+
+      osmMap.on("click", (event) => {
+        setDraftLocation({ lat: event.latlng.lat, lng: event.latlng.lng });
+      });
+
+      setBadgeState("OpenStreetMap Active · Nagpur", "badge-ready");
+      setMapStatus("Live Nagpur map ready. Click any EV or hub marker, view dashed rescue paths, or pin a road report.");
+    } catch (error) {
+      setBadgeState("Map Load Error", "badge-danger");
+      setMapStatus(`Unable to load map: ${error.message}`, true);
+    }
+  };
+
+  // --- Mode 2: Optional Pure Google Maps Platform Mode ---
+  const loadGoogleMapsBootstrap = (apiKey) => {
+    if (window.google?.maps?.importLibrary) return Promise.resolve();
+    return new Promise((resolve) => {
       ((g) => {
         var h, a, k, p = "The Google Maps JavaScript API", c = "google", l = "importLibrary", q = "__ib__", m = document, b = window;
         b = b[c] || (b[c] = {});
@@ -289,30 +374,14 @@
   };
 
   const initializeGoogleMap = async (apiKey) => {
-    if (mapsLoaded) {
-      setMapStatus("Google Maps is already loaded. Reload the page after changing keys if needed.");
-      return;
-    }
-
-    if (!apiKey) {
-      setBadgeState("Google Maps Key Needed", "badge-neutral");
-      setMapStatus("Paste your Google Maps API key or Demo Key above to load the interactive map.");
-      return;
-    }
-
-    if (!apiKey.startsWith("AIza")) {
-      setBadgeState("Invalid Key Format", "badge-warning");
-      setMapStatus("Google Maps API keys start with 'AIza'. Generate a Demo Key or copy an API key from Google Cloud Credentials.", true);
-      return;
-    }
-
+    mode = "google";
     window.gm_authFailure = () => {
       setBadgeState("Auth Failed", "badge-danger");
-      setMapStatus("Google Maps authentication failed. Check enabled Maps JavaScript / Places / Geocoding APIs and HTTP referrer restrictions.", true);
+      setMapStatus("Google Maps authentication failed. Check enabled APIs and HTTP referrer restrictions, or click Use Default Map.", true);
     };
 
     try {
-      setBadgeState("Loading Map...", "badge-charging");
+      setBadgeState("Loading Google Maps...", "badge-charging");
       setMapStatus("Loading Google Maps JavaScript API...");
       await loadGoogleMapsBootstrap(apiKey);
 
@@ -323,26 +392,15 @@
       ]);
 
       const { Map, InfoWindow } = mapsLib;
-      AdvancedMarkerClass = markerLib.AdvancedMarkerElement;
-      PinClass = markerLib.PinElement;
+      gAdvMarkerClass = markerLib.AdvancedMarkerElement;
+      gPinClass = markerLib.PinElement;
       const { ColorScheme } = coreLib;
 
-      try {
-        const geoLib = await google.maps.importLibrary("geocoding");
-        geocoder = new geoLib.Geocoder();
-      } catch {
-        geocoder = null;
-      }
-
-      try {
-        const placesLib = await google.maps.importLibrary("places");
-        PlaceClass = placesLib.Place;
-      } catch {
-        PlaceClass = null;
-      }
+      try { gGeocoder = new (await google.maps.importLibrary("geocoding")).Geocoder(); } catch { gGeocoder = null; }
+      try { gPlaceClass = (await google.maps.importLibrary("places")).Place; } catch { gPlaceClass = null; }
 
       mapElement.replaceChildren();
-      map = new Map(mapElement, {
+      gMap = new Map(mapElement, {
         center: sampleDepots[0].position,
         zoom: 11,
         mapId: "DEMO_MAP_ID",
@@ -351,98 +409,134 @@
         internalUsageAttributionIds: [ATTRIBUTION_ID]
       });
 
-      infoWindow = new InfoWindow();
-      createDepotMarkers();
-      reports.forEach(createFeedbackMarker);
+      gInfoWindow = new InfoWindow();
+      sampleDepots.forEach((depot, idx) => {
+        const pin = new gPinClass({
+          background: "#0f766e",
+          borderColor: "#115e59",
+          glyphColor: "#ffffff",
+          glyphText: String(idx + 1),
+          scale: 1.15
+        });
+        const marker = new gAdvMarkerClass({
+          map: gMap,
+          position: depot.position,
+          title: depot.name,
+          content: pin
+        });
+        marker.addListener("click", () => {
+          gInfoWindow.close();
+          gInfoWindow.setContent(buildPopupNode(depot.name, depot.detail));
+          gInfoWindow.open({ map: gMap, anchor: marker });
+        });
+      });
 
-      map.addListener("click", (event) => {
+      reports.forEach(createFeedbackMarker);
+      if (lastLivePayload) renderLiveFleet(lastLivePayload);
+
+      gMap.addListener("click", (event) => {
         if (!event.latLng) return;
         setDraftLocation({ lat: event.latLng.lat(), lng: event.latLng.lng() });
       });
 
-      mapsLoaded = true;
       setBadgeState("Google Maps Connected", "badge-ready");
-      setMapStatus("Map loaded. Click a depot pin, search an address, or click anywhere on the map to pin a road report.");
+      setMapStatus("Google Maps ready. Click a depot pin, search an address, or click the map to pin a road report.");
     } catch (error) {
-      setBadgeState("Load Failed", "badge-danger");
-      setMapStatus(`Could not load Google Maps: ${error.message || "Check key and network connection."}`, true);
+      setBadgeState("Google Maps Error", "badge-danger");
+      setMapStatus(`Could not load Google Maps: ${error.message || "Check key and network."}`, true);
     }
   };
 
-  // Search Address / Place (Geocoder with Places API New Place.searchByText fallback)
+  // --- Address / Place Search ---
   searchForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const query = addressInput.value.trim();
 
     if (!query) {
-      setMapStatus("Enter a depot address or place to search.", true);
+      setMapStatus("Type a city, depot address, or landmark (for example: Sitabuldi Nagpur) before clicking Find Location.", true);
       addressInput.focus();
       return;
     }
 
-    if (!map) {
-      setMapStatus("Load a Google Maps API key first before searching locations.", true);
-      keyInput?.focus();
-      return;
-    }
+    setMapStatus(`Searching for "${query}"...`);
 
-    setMapStatus("Searching for location...");
+    if (mode === "google" && gMap) {
+      let foundLoc = null;
+      let foundLabel = query;
 
-    let foundLocation = null;
-    let foundLabel = query;
-
-    if (geocoder) {
-      try {
-        const response = await geocoder.geocode({ address: query });
-        const result = response.results?.[0];
-        if (result) {
-          foundLocation = result.geometry.location;
-          foundLabel = result.formatted_address;
-        }
-      } catch {
-        // Fall back to Places API (New) if Geocoding API is unavailable
+      if (gGeocoder) {
+        try {
+          const response = await gGeocoder.geocode({ address: query });
+          if (response.results?.[0]) {
+            foundLoc = response.results[0].geometry.location;
+            foundLabel = response.results[0].formatted_address;
+          }
+        } catch {}
       }
-    }
 
-    if (!foundLocation && PlaceClass?.searchByText) {
-      try {
-        const { places } = await PlaceClass.searchByText({
-          textQuery: query,
-          fields: ["displayName", "formattedAddress", "location"],
-          maxResultCount: 1,
-          internalUsageAttributionIds: [ATTRIBUTION_ID]
-        });
-        if (places?.[0]?.location) {
-          foundLocation = places[0].location;
-          foundLabel = places[0].formattedAddress || places[0].displayName || query;
+      if (!foundLoc && gPlaceClass?.searchByText) {
+        try {
+          const { places } = await gPlaceClass.searchByText({
+            textQuery: query,
+            fields: ["displayName", "formattedAddress", "location"],
+            maxResultCount: 1,
+            internalUsageAttributionIds: [ATTRIBUTION_ID]
+          });
+          if (places?.[0]?.location) {
+            foundLoc = places[0].location;
+            foundLabel = places[0].formattedAddress || places[0].displayName || query;
+          }
+        } catch (error) {
+          setMapStatus(`Search failed: ${error.message}`, true);
+          return;
         }
-      } catch (error) {
-        setMapStatus(`Location search failed: ${error.message}`, true);
+      }
+
+      if (!foundLoc) {
+        setMapStatus(`No results found for "${query}". Try a more specific address.`, true);
         return;
       }
-    }
 
-    if (!foundLocation) {
-      setMapStatus("No matching location found. Try a more specific address or city.", true);
+      if (gSearchMarker) gSearchMarker.map = null;
+      gSearchMarker = new gAdvMarkerClass({ map: gMap, position: foundLoc, title: foundLabel });
+      gMap.setCenter(foundLoc);
+      gMap.setZoom(14);
+      setMapStatus(`Showing: ${foundLabel}`);
       return;
     }
 
-    if (searchMarker) searchMarker.map = null;
-    searchMarker = new AdvancedMarkerClass({
-      map,
-      position: foundLocation,
-      title: foundLabel
-    });
-    map.setCenter(foundLocation);
-    map.setZoom(14);
-    setMapStatus(`Showing: ${foundLabel}`);
+    if (mode === "osm" && osmMap && window.L) {
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(query)}`
+        );
+        if (!res.ok) throw new Error(`Lookup returned HTTP ${res.status}`);
+        const results = await res.json();
+        const match = results?.[0];
+        if (!match) {
+          setMapStatus(`No results found for "${query}". Try a city or fuller street address.`, true);
+          return;
+        }
+        const lat = Number(match.lat);
+        const lng = Number(match.lon);
+        if (osmSearchMarker) osmSearchMarker.remove();
+        osmSearchMarker = window.L.marker([lat, lng])
+          .addTo(osmMap)
+          .bindPopup(buildPopupNode("Search Result", match.display_name))
+          .openPopup();
+        osmMap.setView([lat, lng], 14);
+        setMapStatus(`Showing: ${match.display_name}`);
+      } catch (error) {
+        setMapStatus(`Location lookup failed: ${error.message}`, true);
+      }
+    }
   });
 
-  // Road Condition Feedback Form
+  // --- Road Condition Feedback Form ---
   reports = readReports();
   renderReports();
 
-  feedbackForm.addEventListener("submit", (event) => {
+    feedbackForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!selectedLocation) {
       setFeedbackStatus("Pin a road location on the map or click Use My Location first.", true);
@@ -466,13 +560,33 @@
       return;
     }
 
+    // Also persist to FastAPI backend if running (falls back quietly if offline)
+    try {
+      await fetch("/api/simulation/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          hub: document.getElementById("depot-filter")?.value !== "all" ? document.getElementById("depot-filter").value : "Sitabuldi",
+          location_name: `${report.partner} (${report.severity})`,
+          lat: report.location.lat,
+          lng: report.location.lng,
+          condition: report.condition,
+          note: report.details
+        })
+      });
+    } catch {}
+
     createFeedbackMarker(report);
     renderReports();
     feedbackForm.reset();
     selectedLocation = null;
-    if (draftMarker) {
-      draftMarker.map = null;
-      draftMarker = null;
+    if (gDraftMarker) {
+      gDraftMarker.map = null;
+      gDraftMarker = null;
+    }
+    if (osmDraftMarker) {
+      osmDraftMarker.remove();
+      osmDraftMarker = null;
     }
     setFeedbackLocation("Click the map to pin another road location, or click Use My Location.");
     setFeedbackStatus("Road report saved in this browser.");
@@ -483,7 +597,6 @@
       setFeedbackStatus("This browser does not support location access.", true);
       return;
     }
-
     setFeedbackStatus("Requesting your current location...");
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
@@ -495,7 +608,7 @@
     );
   });
 
-  // Key Management Form
+  // --- Optional Google Maps Key Switcher ---
   const existingKey = getStoredKey();
   if (keyInput && existingKey) {
     keyInput.value = existingKey;
@@ -504,33 +617,149 @@
   keyForm?.addEventListener("submit", (event) => {
     event.preventDefault();
     const entered = (keyInput?.value || "").trim();
-    if (!entered) {
-      setMapStatus("Paste a Google Maps API key or Demo Key first.", true);
+    if (!entered.startsWith("AIza")) {
+      setMapStatus("Google Maps API keys start with 'AIza'. Keeping default OpenStreetMap active.", true);
       keyInput?.focus();
       return;
     }
-    try {
-      localStorage.setItem(GMAPS_KEY_STORAGE, entered);
-    } catch {}
-    if (mapsLoaded) {
-      window.location.reload();
-      return;
-    }
-    initializeGoogleMap(entered);
+    try { localStorage.setItem(GMAPS_KEY_STORAGE, entered); } catch {}
+    window.location.reload();
   });
 
   clearKeyButton?.addEventListener("click", () => {
-    try {
-      localStorage.removeItem(GMAPS_KEY_STORAGE);
-    } catch {}
+    try { localStorage.removeItem(GMAPS_KEY_STORAGE); } catch {}
     if (keyInput) keyInput.value = "";
-    if (mapsLoaded) {
+    if (mode === "google") {
       window.location.reload();
     } else {
-      setBadgeState("Google Maps Key Needed", "badge-neutral");
-      setMapStatus("Cleared saved key. Paste a Google Maps API key above when ready.");
+      setMapStatus("Using default OpenStreetMap view.");
     }
   });
 
-  initializeGoogleMap(existingKey);
+  function renderLiveFleet(payload) {
+    lastLivePayload = payload;
+    const vehicles = payload?.vehicles || [];
+    const deliveries = payload?.deliveries || [];
+    const rescuePaths = payload?.rescue_paths || [];
+    const hubs = payload?.nagpur_hubs || window.VoltRouteOptimizer?.NAGPUR_HUBS || {};
+
+    const statusColors = {
+      idle: "#10b981",
+      "en-route": "#0284c7",
+      charging: "#f59e0b",
+      maintenance: "#64748b",
+      "rescue-needed": "#dc2626"
+    };
+
+    if (mode === "osm" && osmMap && window.L) {
+      if (!osmFleetLayer) osmFleetLayer = window.L.layerGroup().addTo(osmMap);
+      osmFleetLayer.clearLayers();
+
+      // Assigned & in-transit delivery corridors
+      deliveries
+        .filter((d) => ["assigned", "in-transit"].includes(d.status))
+        .forEach((d) => {
+          const a = hubs[d.origin_hub];
+          const b = hubs[d.destination_hub];
+          if (!a || !b) return;
+          window.L.polyline([[a.lat, a.lng], [b.lat, b.lng]], {
+            color: "#0284c7",
+            weight: 3,
+            opacity: 0.75
+          }).addTo(osmFleetLayer).bindPopup(buildPopupNode(`${d.code} · ${d.assigned_vehicle_code || "Route"}`, `${d.origin_hub} -> ${d.destination_hub}`, `${d.distance_km} km · ETA ${d.predicted_eta_min || "--"} min`));
+        });
+
+      // Emergency rescue paths for critical SoC < 20% EVs
+      rescuePaths.forEach((r) => {
+        if (!r.rescue_station) return;
+        window.L.polyline(
+          [[r.vehicle_lat, r.vehicle_lng], [r.rescue_station.station_lat, r.rescue_station.station_lng]],
+          { color: "#dc2626", weight: 3.5, dashArray: "6 6", opacity: 0.95 }
+        ).addTo(osmFleetLayer).bindPopup(buildPopupNode(`RESCUE ROUTE · ${r.vehicle_code}`, `SoC ${r.current_soc_pct}% -> ${r.rescue_station.station_name}`, `${r.rescue_station.rescue_distance_km} km to open bay`));
+      });
+
+      // Live 10 EV markers
+      vehicles.forEach((v) => {
+        if (!Number.isFinite(v.lat) || !Number.isFinite(v.lng)) return;
+        const fill = v.soc_pct < 20 ? "#dc2626" : (statusColors[v.status] || "#10b981");
+        const m = window.L.circleMarker([v.lat, v.lng], {
+          radius: v.soc_pct < 20 ? 10 : 7,
+          color: "#ffffff",
+          weight: 2,
+          fillColor: fill,
+          fillOpacity: 0.95
+        }).addTo(osmFleetLayer);
+        m.bindPopup(buildPopupNode(`${v.code} · ${v.vehicle_model}`, `SoC ${v.soc_pct}% · SoH ${v.soh_pct}% · ${v.status}`, v.assigned_route || v.hub));
+      });
+    } else if (mode === "google" && gMap && gAdvMarkerClass && gPinClass) {
+      gFleetMarkers.forEach((m) => { m.map = null; });
+      gPolylines.forEach((p) => { p.setMap(null); });
+      gFleetMarkers = [];
+      gPolylines = [];
+
+      deliveries
+        .filter((d) => ["assigned", "in-transit"].includes(d.status))
+        .forEach((d) => {
+          const a = hubs[d.origin_hub];
+          const b = hubs[d.destination_hub];
+          if (!a || !b || !window.google?.maps?.Polyline) return;
+          const line = new window.google.maps.Polyline({
+            path: [{ lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng }],
+            strokeColor: "#0284c7",
+            strokeOpacity: 0.78,
+            strokeWeight: 3,
+            map: gMap
+          });
+          gPolylines.push(line);
+        });
+
+      rescuePaths.forEach((r) => {
+        if (!r.rescue_station || !window.google?.maps?.Polyline) return;
+        const line = new window.google.maps.Polyline({
+          path: [
+            { lat: r.vehicle_lat, lng: r.vehicle_lng },
+            { lat: r.rescue_station.station_lat, lng: r.rescue_station.station_lng }
+          ],
+          strokeColor: "#dc2626",
+          strokeOpacity: 0.95,
+          strokeWeight: 4,
+          map: gMap
+        });
+        gPolylines.push(line);
+      });
+
+      vehicles.forEach((v) => {
+        if (!Number.isFinite(v.lat) || !Number.isFinite(v.lng)) return;
+        const bg = v.soc_pct < 20 ? "#dc2626" : (statusColors[v.status] || "#10b981");
+        const pin = new gPinClass({
+          background: bg,
+          borderColor: "#111827",
+          glyphColor: "#ffffff",
+          glyphText: v.code.slice(-2),
+          scale: v.soc_pct < 20 ? 1.15 : 0.92
+        });
+        const marker = new gAdvMarkerClass({
+          map: gMap,
+          position: { lat: v.lat, lng: v.lng },
+          title: `${v.code} (${v.soc_pct}% SoC)`,
+          content: pin
+        });
+        marker.addListener("click", () => {
+          if (!gInfoWindow) return;
+          gInfoWindow.close();
+          gInfoWindow.setContent(buildPopupNode(`${v.code} · ${v.vehicle_model}`, `SoC ${v.soc_pct}% · Status: ${v.status}`, v.assigned_route || v.hub));
+          gInfoWindow.open({ map: gMap, anchor: marker });
+        });
+        gFleetMarkers.push(marker);
+      });
+    }
+  }
+
+  window.VoltRouteMap = { renderLiveFleet };
+
+  if (existingKey && existingKey.startsWith("AIza")) {
+    initializeGoogleMap(existingKey);
+  } else {
+    initializeOpenStreetMap();
+  }
 })();

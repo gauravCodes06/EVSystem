@@ -7,12 +7,13 @@
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("voltfleet-color-scheme")??"light dark";}catch{}</script>
   <meta name="text-scale" content="scale">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <title>Reports — VoltFleet Operations</title>
+  <title>Reports — VoltRoute AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="styles.css">
+  <script src="optimizer.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body data-page="reports">
@@ -32,12 +33,15 @@
             </button>
           </div>
           <div class="depot-control">
-            <label for="depot-filter">Active Depot Scope</label>
+            <label for="depot-filter">Active Hub Scope</label>
             <select id="depot-filter">
-              <option value="all">All Depots (3)</option>
-              <option value="Depot A">Depot A — Central</option>
-              <option value="Depot B">Depot B — West</option>
-              <option value="Depot C">Depot C — Airport</option>
+              <option value="all">All Nagpur Hubs (6)</option>
+              <option value="MIHAN">MIHAN Cargo Depot</option>
+              <option value="Sitabuldi">Sitabuldi Zero Mile</option>
+              <option value="Hingna MIDC">Hingna MIDC Freight</option>
+              <option value="Dharampeth">Dharampeth Retail</option>
+              <option value="Wardha Road">Wardha Road Airport</option>
+              <option value="Mankapur">Mankapur North Ring</option>
             </select>
           </div>
           <p class="nav-section-label">Operations</p>
@@ -60,9 +64,9 @@
           </nav>
           <div class="sidebar-footer">
             <div class="sidebar-util-card">
-              <strong>Northstar Logistics</strong>
-              <p>Changes save locally in this browser across all workspace views.</p>
-              <div class="sidebar-links-row"><a href="index.html">Public site</a><button type="button" data-reset-demo>Reset demo data</button></div>
+              <strong>VoltRoute AI · Nagpur</strong>
+              <p>FastAPI + ML backend with automatic Physics Fallback when offline.</p>
+              <div class="sidebar-links-row"><a href="index.html">Public site</a><button type="button" data-reset-demo>Reset scenario</button></div>
             </div>
             <div class="profile-row"><span class="avatar" aria-hidden="true">JD</span><div class="profile-meta"><strong>Jordan Davis</strong><small>Fleet Manager</small></div></div>
           </div>
@@ -80,6 +84,8 @@
           <div class="breadcrumbs"><a href="file.html">Workspace</a><span aria-hidden="true">/</span><strong>Reports</strong></div>
         </div>
         <div class="topbar-actions">
+          <span id="ml-api-pill" class="ml-status-pill" aria-live="polite">Connecting ML API...</span>
+          <button id="btn-retry-api" class="btn btn-ghost btn-sm" type="button" hidden>Retry</button>
           <span class="topbar-date" data-current-date></span>
           <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch theme">
             <svg class="theme-icon-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
@@ -104,7 +110,8 @@
             <p class="page-subtitle">Download real-time operational snapshots of your current workspace data as CSV or JSON.</p>
           </div>
           <div class="page-actions">
-            <a class="btn btn-primary" href="analytics.html">Open Analytics</a>
+            <button id="btn-print-pdf" class="btn btn-secondary" type="button">Print / Save PDF</button>
+            <a class="btn btn-primary" href="analytics.html">Open ML Analytics</a>
           </div>
         </section>
 
@@ -123,31 +130,38 @@
           <div class="panel-body">
             <div class="report-grid">
               <div class="report-card">
-                <div><strong>Fleet Roster</strong><small>Vehicle IDs, models, battery SoC, range, and status</small></div>
+                <div><strong>Daily Fleet Report</strong><small>All 10 Nagpur EVs, SoC, SoH, predicted range, and status</small></div>
                 <div class="page-actions">
-                  <button class="btn btn-secondary btn-sm" type="button" data-export="fleet" data-format="csv">CSV</button>
-                  <button class="btn btn-ghost btn-sm" type="button" data-export="fleet" data-format="json">JSON</button>
+                  <button class="btn btn-secondary btn-sm" type="button" data-export="daily_fleet" data-format="csv">CSV</button>
+                  <button class="btn btn-ghost btn-sm" type="button" data-export="daily_fleet" data-format="json">JSON</button>
                 </div>
               </div>
               <div class="report-card">
-                <div><strong>Delivery Schedule</strong><small>Routes, stop counts, distances, and energy estimates</small></div>
+                <div><strong>ML Prediction Report</strong><small>Predicted energy (kWh), final SoC %, ETA min vs simulated actuals</small></div>
                 <div class="page-actions">
-                  <button class="btn btn-secondary btn-sm" type="button" data-export="deliveries" data-format="csv">CSV</button>
-                  <button class="btn btn-ghost btn-sm" type="button" data-export="deliveries" data-format="json">JSON</button>
+                  <button class="btn btn-secondary btn-sm" type="button" data-export="ml_predictions" data-format="csv">CSV</button>
+                  <button class="btn btn-ghost btn-sm" type="button" data-export="ml_predictions" data-format="json">JSON</button>
                 </div>
               </div>
               <div class="report-card">
-                <div><strong>Charging Sessions</strong><small>Depot ports, charge windows, tariff type, and kWh</small></div>
+                <div><strong>Hybrid Optimization Report</strong><small>Assigned vehicles, payload feasibility, and decision rationales</small></div>
                 <div class="page-actions">
-                  <button class="btn btn-secondary btn-sm" type="button" data-export="charging" data-format="csv">CSV</button>
-                  <button class="btn btn-ghost btn-sm" type="button" data-export="charging" data-format="json">JSON</button>
+                  <button class="btn btn-secondary btn-sm" type="button" data-export="optimization" data-format="csv">CSV</button>
+                  <button class="btn btn-ghost btn-sm" type="button" data-export="optimization" data-format="json">JSON</button>
                 </div>
               </div>
               <div class="report-card">
-                <div><strong>Maintenance Log</strong><small>Vehicle &amp; charger work orders, priorities, and status</small></div>
+                <div><strong>Battery Health Risk Report</strong><small>SoH %, cycle stress, and estimated degradation category</small></div>
                 <div class="page-actions">
-                  <button class="btn btn-secondary btn-sm" type="button" data-export="maintenance" data-format="csv">CSV</button>
-                  <button class="btn btn-ghost btn-sm" type="button" data-export="maintenance" data-format="json">JSON</button>
+                  <button class="btn btn-secondary btn-sm" type="button" data-export="battery_health" data-format="csv">CSV</button>
+                  <button class="btn btn-ghost btn-sm" type="button" data-export="battery_health" data-format="json">JSON</button>
+                </div>
+              </div>
+              <div class="report-card">
+                <div><strong>Charging Schedule Report</strong><small>Nagpur bays, solar % alignment, ToD tariff, and session status</small></div>
+                <div class="page-actions">
+                  <button class="btn btn-secondary btn-sm" type="button" data-export="charging_schedule" data-format="csv">CSV</button>
+                  <button class="btn btn-ghost btn-sm" type="button" data-export="charging_schedule" data-format="json">JSON</button>
                 </div>
               </div>
             </div>
