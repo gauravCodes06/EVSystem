@@ -9,9 +9,14 @@ from database.connection import get_db
 from database.models import ChargingSession, ChargingStation, SimulationState, Vehicle
 from ml.utils.physics import VEHICLE_CATALOG, mahavitaran_tod_tariff_inr, nagpur_solar_generation_kw
 from schemas.fleet import ChargingSessionCreate
-from services.optimizer import optimize_charging_schedule
+from services.optimizer import forecast_charging_12h, optimize_charging_schedule
 
 router = APIRouter(prefix="/api/charging", tags=["Charging Scheduler"])
+
+
+@router.get("/forecast")
+def api_charging_forecast(db: Session = Depends(get_db)):
+    return forecast_charging_12h(db)
 
 
 @router.get("/stations")
@@ -114,3 +119,43 @@ def create_charging_session(payload: ChargingSessionCreate, db: Session = Depend
 @router.post("/schedule/optimize")
 def api_optimize_charging(db: Session = Depends(get_db)):
     return optimize_charging_schedule(db)
+
+
+@router.patch("/sessions/{session_id}/complete")
+def complete_charging_session(session_id: int, db: Session = Depends(get_db)):
+    sess = db.get(ChargingSession, session_id)
+    if sess is None:
+        raise HTTPException(status_code=404, detail="Charging session not found")
+    veh = db.get(Vehicle, sess.vehicle_id)
+    station = db.get(ChargingStation, sess.station_id)
+    sess.status = "completed"
+    if veh:
+        veh.soc_pct = round(max(veh.soc_pct, min(100.0, sess.target_soc_pct)), 1)
+        veh.status = "idle"
+        veh.assigned_route = f"Charged at {station.code if station else 'hub'} ({veh.soc_pct}% SoC)"
+        usable = max(0.0, ((veh.soc_pct - 20.0) / 100.0) * veh.battery_capacity_kwh * (veh.soh_pct / 100.0))
+        veh.predicted_range_km = round(usable / max(0.06, veh.efficiency_kwh_per_km * 1.12), 1)
+    if station and station.status == "online":
+        station.available_ports = min(station.total_ports, station.available_ports + 1)
+    db.commit()
+    return {
+        "completed": True,
+        "session_id": sess.id,
+        "vehicle_code": veh.code if veh else None,
+        "new_soc_pct": veh.soc_pct if veh else None,
+    }
+
+
+@router.patch("/stations/{station_code}/toggle")
+def toggle_station_status(station_code: str, db: Session = Depends(get_db)):
+    st = db.query(ChargingStation).filter(ChargingStation.code == station_code).first()
+    if st is None:
+        raise HTTPException(status_code=404, detail=f"Station '{station_code}' not found")
+    if st.status == "online":
+        st.status = "fault"
+        st.available_ports = 0
+    else:
+        st.status = "online"
+        st.available_ports = max(1, st.total_ports - 1) if st.code == "CHG-MIHAN" else st.total_ports
+    db.commit()
+    return {"code": st.code, "status": st.status, "available_ports": st.available_ports}

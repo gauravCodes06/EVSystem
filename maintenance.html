@@ -168,12 +168,12 @@
       <h1 id="add-maint-title">Create Work Order</h1>
       <button class="btn btn-ghost btn-sm" type="button" data-close-dialog>Close</button>
     </div>
-    <form id="add-maint-form">
+    <form id="add-maint-form" autocomplete="off">
       <div class="vf-dialog-body vf-form-grid">
-        <div class="vf-field"><label for="mt-item">Vehicle Code <span aria-hidden="true">*</span></label><input class="vf-input" id="mt-item" name="vehicleCode" type="text" placeholder="EV-NGP-10" value="EV-NGP-10" required autofocus></div>
+        <div class="vf-field"><label for="mt-item">Vehicle Code <span aria-hidden="true">*</span></label><select class="vf-select" id="mt-item" name="vehicleCode" required><option value="EV-NGP-10">EV-NGP-10</option><option value="EV-NGP-07">EV-NGP-07</option></select></div>
         <div class="vf-field"><label for="mt-priority">Severity</label><select class="vf-select" id="mt-priority" name="severity"><option value="low">low</option><option value="medium" selected>medium</option><option value="high">high</option><option value="critical">critical</option></select></div>
-        <div class="vf-field"><label for="mt-due">Due</label><input class="vf-input" id="mt-due" name="dueDate" type="text" value="Today 17:00"></div>
-        <div class="vf-field full"><label for="mt-issue">Issue or Service Description <span aria-hidden="true">*</span></label><input class="vf-input" id="mt-issue" name="issue" type="text" placeholder="Inspect pack thermal cooling loop" required></div>
+        <div class="vf-field"><label for="mt-due">Due</label><input class="vf-input" id="mt-due" name="dueDate" type="text" value="Today 17:00" autocomplete="off"></div>
+        <div class="vf-field full"><label for="mt-issue">Issue or Service Description <span aria-hidden="true">*</span></label><input class="vf-input" id="mt-issue" name="issue" type="text" placeholder="Inspect pack thermal cooling loop" autocomplete="off" required></div>
       </div>
       <div class="vf-dialog-actions">
         <button class="btn btn-secondary" type="button" data-close-dialog>Cancel</button>

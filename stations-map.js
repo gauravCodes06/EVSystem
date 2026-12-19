@@ -536,6 +536,35 @@
   reports = readReports();
   renderReports();
 
+  (async () => {
+    try {
+      const apiHost = window.location.port === "8000" ? "" : "http://127.0.0.1:8000";
+      const res = await fetch(`${apiHost}/api/simulation/feedback`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const apiReports = (data.reports || []).map((r) => ({
+        id: `api-${r.id}`,
+        partner: r.hub || "Nagpur Hub",
+        condition: r.condition || "Notice",
+        severity: String(r.condition || "").toLowerCase().includes("heavy") || String(r.condition || "").toLowerCase().includes("busy") ? "Moderate" : "Low",
+        details: `${r.place ? r.place + ": " : ""}${r.note || ""}`,
+        location: { lat: Number(r.lat), lng: Number(r.lng) },
+        reportedAt: "seeded",
+      }));
+      const seenKeys = new Set(reports.map((x) => `${x.location.lat.toFixed(4)},${x.location.lng.toFixed(4)}:${x.condition}`));
+      let added = false;
+      apiReports.forEach((ar) => {
+        const k = `${ar.location.lat.toFixed(4)},${ar.location.lng.toFixed(4)}:${ar.condition}`;
+        if (!seenKeys.has(k) && Number.isFinite(ar.location.lat) && Number.isFinite(ar.location.lng)) {
+          reports.push(ar);
+          createFeedbackMarker(ar);
+          added = true;
+        }
+      });
+      if (added) renderReports();
+    } catch {}
+  })();
+
     feedbackForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!selectedLocation) {
@@ -562,7 +591,8 @@
 
     // Also persist to FastAPI backend if running (falls back quietly if offline)
     try {
-      await fetch("/api/simulation/feedback", {
+      const apiHost = window.location.port === "8000" ? "" : "http://127.0.0.1:8000";
+      await fetch(`${apiHost}/api/simulation/feedback`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

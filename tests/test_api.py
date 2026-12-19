@@ -136,6 +136,38 @@ def test_charging_fault_and_maintenance_resolution(client):
         json={"vehicle_code": "EV-NGP-05", "station_code": "CHG-WARD", "target_soc_pct": 88.0, "start_hour": 13},
     )
     assert ok_sess.status_code == 201
+    sid = ok_sess.json()["session_id"]
+
+    # Complete session updates EV SoC and releases port
+    comp = client.patch(f"/api/charging/sessions/{sid}/complete")
+    assert comp.status_code == 200
+    assert comp.json()["completed"] is True
+    assert comp.json()["new_soc_pct"] >= 88.0
+
+    # Station fault toggle switches online <-> fault
+    t1 = client.patch("/api/charging/stations/CHG-MANK/toggle")
+    assert t1.status_code == 200
+    assert t1.json()["status"] == "fault"
+    t2 = client.patch("/api/charging/stations/CHG-MANK/toggle")
+    assert t2.status_code == 200
+    assert t2.json()["status"] == "online"
+
+    # Dry-run dispatch preview + road feedback persistence
+    preview = client.post(
+        "/api/optimization/dispatch",
+        json={"origin_hub": "MIHAN", "destination_hub": "Sitabuldi", "payload_kg": 400.0, "priority": "normal", "deadline_minutes": 65.0},
+    )
+    assert preview.status_code == 200
+    assert "candidates" in preview.json()
+
+    fb = client.post(
+        "/api/simulation/feedback",
+        json={"hub": "Sitabuldi", "location_name": "Zero Mile", "lat": 21.1458, "lng": 79.0806, "condition": "Construction", "note": "Single lane open"},
+    )
+    assert fb.status_code == 201
+    fb_list = client.get("/api/simulation/feedback")
+    assert fb_list.status_code == 200
+    assert any(r["place"] == "Zero Mile" for r in fb_list.json()["reports"])
 
     # Maintenance create + resolve frees vehicle back to idle
     mt = client.post(

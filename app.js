@@ -455,9 +455,7 @@
       }
       if (page === "charging") {
         try {
-          appState.chargingPlan = await probeAndRequest("/api/charging/schedule/optimize", { method: "POST" });
-          const freshSess = await probeAndRequest("/api/charging/sessions");
-          appState.sessions = freshSess.sessions || appState.sessions;
+          appState.chargingPlan = await probeAndRequest("/api/charging/forecast");
         } catch {}
       }
       if (page === "reports") {
@@ -597,22 +595,33 @@
     }
 
     // Overview bar chart (predicted vs simulated)
-    const pairs = (s.predicted_vs_actual || []).length
-      ? s.predicted_vs_actual.map((p) => ({
-          label: p.delivery_code.replace("ORD-NGP-", "#"),
-          current: p.simulated_actual_kwh,
-          previous: p.predicted_kwh,
-        }))
-      : [
-          { label: "08h", current: 18, previous: 19 },
-          { label: "10h", current: 24, previous: 25 },
-          { label: "12h", current: 21, previous: 20 },
-          { label: "14h", current: 27, previous: 28 },
-          { label: "16h", current: 22, previous: 23 },
-          { label: "18h", current: 19, previous: 22 },
-          { label: "20h", current: 12, previous: 15 },
-        ];
-    document.getElementById("overview-chart-total")?.replaceChildren(document.createTextNode(String(k.total_simulated_kwh ?? 142.8)));
+    const overviewTf = document.getElementById("overview-timeframe")?.value || "week";
+    const pairs =
+      overviewTf === "month"
+        ? [
+            { label: "Wk 1", current: 710, previous: 810 },
+            { label: "Wk 2", current: 685, previous: 790 },
+            { label: "Wk 3", current: 642, previous: 775 },
+            { label: "Wk 4", current: 618, previous: 760 },
+            { label: "Now", current: Number(k.total_simulated_kwh ?? 143), previous: Number(k.total_predicted_kwh ?? 139) },
+          ]
+        : (s.predicted_vs_actual || []).length
+        ? s.predicted_vs_actual.map((p) => ({
+            label: p.delivery_code.replace("ORD-NGP-", "#"),
+            current: p.simulated_actual_kwh,
+            previous: p.predicted_kwh,
+          }))
+        : [
+            { label: "08h", current: 18, previous: 19 },
+            { label: "10h", current: 24, previous: 25 },
+            { label: "12h", current: 21, previous: 20 },
+            { label: "14h", current: 27, previous: 28 },
+            { label: "16h", current: 22, previous: 23 },
+            { label: "18h", current: 19, previous: 22 },
+            { label: "20h", current: 12, previous: 15 },
+          ];
+    const chartTotalVal = overviewTf === "month" ? 2655 + Number(k.total_simulated_kwh ?? 143) : (k.total_simulated_kwh ?? 142.8);
+    document.getElementById("overview-chart-total")?.replaceChildren(document.createTextNode(Number(chartTotalVal).toFixed(1)));
     renderBarChart(document.getElementById("overview-chart"), pairs);
 
     // Station ring
@@ -694,6 +703,7 @@
           v.soc_pct < 20 || v.status === "rescue-needed"
             ? `<button class="btn btn-primary btn-sm" type="button" data-rescue-code="${escapeHtml(v.code)}">Rescue Charge</button>`
             : `<button class="btn btn-secondary btn-sm" type="button" data-toggle-charge-id="${v.id}">${v.status === "charging" ? "Set Idle" : "Charge"}</button>`;
+        const riskBtn = `<button class="btn btn-ghost btn-sm" type="button" data-inspect-risk="${escapeHtml(v.code)}">Risk</button>`;
         return `<tr>
           <td><strong>${escapeHtml(v.code)}</strong><br><small>${escapeHtml(v.hub)} · ${escapeHtml(v.name)}</small></td>
           <td>${escapeHtml(v.vehicle_model)}<br><small>${v.battery_capacity_kwh} kWh · ${v.max_payload_kg} kg</small></td>
@@ -701,7 +711,7 @@
           <td class="num">${v.predicted_range_km} km<br><small>${v.efficiency_kwh_per_km} kWh/km</small></td>
           <td><span class="status-badge ${statusBadgeClass(v.degradation_risk_category)}">${escapeHtml(v.degradation_risk_category)} (${Number(v.degradation_risk_score).toFixed(2)})</span></td>
           <td><span class="status-badge ${statusBadgeClass(v.status)}">${escapeHtml(v.status)}</span></td>
-          <td>${rescueBtn}</td>
+          <td><div style="display:flex;gap:0.375rem;flex-wrap:wrap;">${rescueBtn}${riskBtn}</div></td>
         </tr>`;
       })
       .join("");
@@ -832,7 +842,7 @@
             <td class="num">Target ${s.target_soc_pct}%<br><small>Solar ${s.solar_share_pct}%</small></td>
             <td class="num">${s.planned_energy_kwh} kWh<br><small>Rs ${s.estimated_cost_inr}</small></td>
             <td><span class="status-badge ${statusBadgeClass(s.status)}">${escapeHtml(s.status)}</span></td>
-            <td><small>${s.status === "charging" ? "Active bay draw" : "Planned"}</small></td>
+            <td>${s.status !== "completed" ? `<button class="btn btn-secondary btn-sm" type="button" data-complete-session="${s.id}">Complete</button>` : "<small>Done</small>"}</td>
           </tr>`
         )
         .join("");
@@ -851,17 +861,26 @@
     document.getElementById("an-savings-pct")?.replaceChildren(document.createTextNode(`${k.optimization_savings_pct ?? 28}% vs unoptimized peak`));
     document.getElementById("an-co2-kg")?.replaceChildren(document.createTextNode(String(k.co2_avoided_kg ?? 118.4)));
 
-    const pairs = (s.predicted_vs_actual || []).length
-      ? s.predicted_vs_actual.map((p) => ({
-          label: p.delivery_code.replace("ORD-NGP-", "#"),
-          current: p.simulated_actual_kwh,
-          previous: p.predicted_kwh,
-        }))
-      : [
-          { label: "#401", current: 3.18, previous: 3.12 },
-          { label: "#402", current: 6.19, previous: 6.08 },
-        ];
-    document.getElementById("analytics-chart-total")?.replaceChildren(document.createTextNode(String(k.total_simulated_kwh ?? 142.8)));
+    const pairs =
+      appState.analyticsRange === "month"
+        ? [
+            { label: "Wk 1", current: 710, previous: 810 },
+            { label: "Wk 2", current: 685, previous: 790 },
+            { label: "Wk 3", current: 642, previous: 775 },
+            { label: "Wk 4", current: 618, previous: 760 },
+          ]
+        : (s.predicted_vs_actual || []).length
+        ? s.predicted_vs_actual.map((p) => ({
+            label: p.delivery_code.replace("ORD-NGP-", "#"),
+            current: p.simulated_actual_kwh,
+            previous: p.predicted_kwh,
+          }))
+        : [
+            { label: "#401", current: 3.18, previous: 3.12 },
+            { label: "#402", current: 6.19, previous: 6.08 },
+          ];
+    const anTotal = appState.analyticsRange === "month" ? 2655 + Number(k.total_simulated_kwh ?? 143) : (k.total_simulated_kwh ?? 142.8);
+    document.getElementById("analytics-chart-total")?.replaceChildren(document.createTextNode(Number(anTotal).toFixed(1)));
     renderBarChart(document.getElementById("analytics-chart"), pairs);
 
     const anBody = document.getElementById("analytics-tbody");
@@ -954,6 +973,16 @@
       }
     }
 
+    const healthBar = document.getElementById("stations-health-bar");
+    if (healthBar) {
+      healthBar.innerHTML = appState.stations
+        .map(
+          (st) =>
+            `<button class="pill-btn" type="button" data-toggle-station="${escapeHtml(st.code)}" aria-pressed="${st.status !== "online"}">${escapeHtml(st.code.replace("CHG-", ""))}: ${st.status === "online" ? "Online" : "FAULT"}</button>`
+        )
+        .join("");
+    }
+
     const grid = document.getElementById("ports-grid");
     if (grid) {
       const cards = [];
@@ -1026,8 +1055,21 @@
     );
   }
 
+  function populateFormSelects() {
+    if (!appState.vehicles.length) return;
+    const vehSelects = [document.getElementById("chg-veh"), document.getElementById("mt-item")].filter(Boolean);
+    vehSelects.forEach((sel) => {
+      const prev = sel.value;
+      sel.innerHTML = appState.vehicles
+        .map((v) => `<option value="${escapeHtml(v.code)}">${escapeHtml(v.code)} · ${escapeHtml(v.vehicle_model)} (${v.soc_pct}%)</option>`)
+        .join("");
+      if (prev && [...sel.options].some((o) => o.value === prev)) sel.value = prev;
+    });
+  }
+
   function renderActivePage() {
     renderNotifications();
+    populateFormSelects();
     if (page === "overview") renderOverview();
     else if (page === "fleet") renderFleet();
     else if (page === "deliveries") renderDeliveries();
@@ -1045,7 +1087,9 @@
     initFilterGroup("charging-filters", (v) => { chgFilter = v; renderCharging(); });
     initFilterGroup("stations-filters", (v) => { stFilter = v; renderStations(); });
     initFilterGroup("maint-filters", (v) => { mtFilter = v; renderMaintenance(); });
+    initFilterGroup("analytics-range", (v) => { appState.analyticsRange = v; renderAnalytics(); });
 
+    document.getElementById("overview-timeframe")?.addEventListener("change", renderOverview);
     document.getElementById("overview-search")?.addEventListener("input", renderOverview);
     document.getElementById("fleet-search")?.addEventListener("input", renderFleet);
     document.getElementById("deliveries-search")?.addEventListener("input", renderDeliveries);
@@ -1064,6 +1108,8 @@
           } catch (e) { showToast(`Simulation failed: ${e.message}`); }
         } else {
           appState.summary.environment.sim_hour = (appState.summary.environment.sim_hour + hrs) % 24;
+          appState.summary.environment.time_label = `${String(appState.summary.environment.sim_hour).padStart(2, "0")}:00 IST (Physics Fallback)`;
+          saveOfflineState();
           showToast(`Physics Fallback simulated +${hrs}h.`);
           renderOverview();
         }
@@ -1082,6 +1128,17 @@
             await loadBackendData(false);
             return;
           } catch (e) { showToast(`Disruption failed: ${e.message}`); }
+        } else {
+          if (kind === "traffic_surge") appState.summary.environment.traffic_level = "severe";
+          else if (kind === "low_battery_emergency" && appState.vehicles[0]) {
+            appState.vehicles[0].soc_pct = 14.5;
+            appState.vehicles[0].status = "rescue-needed";
+          } else if (kind === "restore_nominal") {
+            appState.summary.environment.traffic_level = "moderate";
+          }
+          saveOfflineState();
+          renderActivePage();
+          showToast(`Physics Fallback disruption '${kind}' applied.`);
         }
       }
 
@@ -1095,31 +1152,245 @@
             await loadBackendData(false);
             return;
           } catch (e) { showToast(`Rescue failed: ${e.message}`); }
+        } else if (code) {
+          const v = appState.vehicles.find((x) => x.code === code);
+          if (v) {
+            v.soc_pct = Math.min(82, Math.max(38, v.soc_pct + 24));
+            v.status = "charging";
+            saveOfflineState();
+            hydrateFallback();
+            renderActivePage();
+            showToast(`Physics Fallback rescued ${code} to ${v.soc_pct}% SoC.`);
+          }
         }
       }
 
       const togCharge = event.target.closest("[data-toggle-charge-id]");
-      if (togCharge && appState.online) {
+      if (togCharge) {
         const vid = Number(togCharge.getAttribute("data-toggle-charge-id"));
         const veh = appState.vehicles.find((v) => v.id === vid);
         if (veh) {
           const next = veh.status === "charging" ? "idle" : "charging";
+          if (appState.online) {
+            try {
+              await probeAndRequest(`/api/vehicles/${vid}`, { method: "PATCH", body: JSON.stringify({ status: next }) });
+              showToast(`${veh.code} set to ${next}.`);
+              await loadBackendData(false);
+            } catch (e) { showToast(e.message); }
+          } else {
+            veh.status = next;
+            saveOfflineState();
+            renderActivePage();
+            showToast(`Physics Fallback: ${veh.code} set to ${next}.`);
+          }
+        }
+      }
+
+      const riskBtn = event.target.closest("[data-inspect-risk]");
+      if (riskBtn) {
+        const code = riskBtn.getAttribute("data-inspect-risk");
+        const v = appState.vehicles.find((x) => x.code === code);
+        if (v) {
+          let diag = {
+            degradation_risk_score: v.degradation_risk_score,
+            risk_category: v.degradation_risk_category,
+            contributing_factors: [`State of Health: ${v.soh_pct}%`, `Avg Temp: ${v.avg_temp_c ?? 35} C`, `Charge cycles: ${v.charging_cycles ?? 300}`],
+            disclaimer: "Estimated operational stress risk only; not a laboratory EIS diagnostic.",
+          };
+          if (appState.online) {
+            try {
+              diag = await probeAndRequest("/api/ml/battery-risk", {
+                method: "POST",
+                body: JSON.stringify({
+                  soh_pct: v.soh_pct,
+                  deep_discharge_freq: v.deep_discharge_freq ?? 0.08,
+                  fast_charging_freq: v.fast_charging_freq ?? 0.25,
+                  avg_temp_c: v.avg_temp_c ?? 35.0,
+                  charging_cycles: v.charging_cycles ?? 350,
+                  battery_age_months: v.battery_age_months ?? 18,
+                }),
+              });
+            } catch {}
+          }
+          document.getElementById("risk-dlg-veh")?.replaceChildren(document.createTextNode(`${v.code} (${v.vehicle_model})`));
+          document.getElementById("risk-dlg-score")?.replaceChildren(document.createTextNode(String(diag.degradation_risk_score)));
+          const catEl = document.getElementById("risk-dlg-cat");
+          if (catEl) {
+            catEl.textContent = diag.risk_category;
+            catEl.className = `status-badge ${statusBadgeClass(diag.risk_category)}`;
+          }
+          document.getElementById("risk-dlg-disclaimer")?.replaceChildren(document.createTextNode(diag.disclaimer));
+          const ul = document.getElementById("risk-dlg-factors");
+          if (ul) {
+            ul.innerHTML = (diag.contributing_factors || []).map((f) => `<li>${escapeHtml(f)}</li>`).join("");
+          }
+          document.getElementById("dialog-battery-risk")?.showModal();
+        }
+      }
+
+      const compBtn = event.target.closest("[data-complete-session]");
+      if (compBtn) {
+        const sid = Number(compBtn.getAttribute("data-complete-session"));
+        if (appState.online) {
           try {
-            await probeAndRequest(`/api/vehicles/${vid}`, { method: "PATCH", body: JSON.stringify({ status: next }) });
-            showToast(`${veh.code} set to ${next}.`);
+            const res = await probeAndRequest(`/api/charging/sessions/${sid}/complete`, { method: "PATCH" });
+            showToast(`Session completed: ${res.vehicle_code} charged to ${res.new_soc_pct}% SoC.`);
+            await loadBackendData(false);
+          } catch (e) { showToast(e.message); }
+        } else {
+          const sess = appState.sessions.find((x) => x.id === sid);
+          if (sess) {
+            sess.status = "completed";
+            saveOfflineState();
+            renderCharging();
+            showToast("Physics Fallback: Charging session marked completed.");
+          }
+        }
+      }
+
+      const stToggle = event.target.closest("[data-toggle-station]");
+      if (stToggle) {
+        const scode = stToggle.getAttribute("data-toggle-station");
+        if (appState.online) {
+          try {
+            const res = await probeAndRequest(`/api/charging/stations/${encodeURIComponent(scode)}/toggle`, { method: "PATCH" });
+            showToast(`Station ${res.code} is now ${res.status} (${res.available_ports} bays available).`);
             await loadBackendData(false);
           } catch (e) { showToast(e.message); }
         }
       }
 
       const resolveBtn = event.target.closest("[data-resolve-ticket]");
-      if (resolveBtn && appState.online) {
+      if (resolveBtn) {
         const tid = Number(resolveBtn.getAttribute("data-resolve-ticket"));
+        if (appState.online) {
+          try {
+            await probeAndRequest(`/api/maintenance/${tid}/resolve`, { method: "PATCH" });
+            showToast(`Maintenance ticket #${tid} resolved.`);
+            await loadBackendData(false);
+          } catch (e) { showToast(e.message); }
+        } else {
+          const tk = appState.tickets.find((x) => x.id === tid);
+          if (tk) {
+            tk.status = "resolved";
+            saveOfflineState();
+            renderMaintenance();
+            showToast(`Physics Fallback resolved ticket #${tid}.`);
+          }
+        }
+      }
+    });
+
+    // Live Dry-Run Dispatch Preview
+    document.getElementById("btn-preview-dispatch")?.addEventListener("click", async () => {
+      const form = document.getElementById("add-route-form");
+      if (!form) return;
+      const fd = new FormData(form);
+      const origin = String(fd.get("originHub") || "MIHAN");
+      const dest = String(fd.get("destinationHub") || "Sitabuldi");
+      const payloadKg = Number(fd.get("payloadKg") || 420);
+      const priority = String(fd.get("priority") || "normal");
+      const deadlineMin = Number(fd.get("deadlineMin") || 65);
+      const rawDist = fd.get("distanceKm");
+      const distanceKm = rawDist ? Number(rawDist) : window.VoltRouteOptimizer?.roadDistanceKm(origin, dest) || 12.5;
+
+      if (appState.online) {
         try {
-          await probeAndRequest(`/api/maintenance/${tid}/resolve`, { method: "PATCH" });
-          showToast(`Maintenance ticket #${tid} resolved.`);
-          await loadBackendData(false);
-        } catch (e) { showToast(e.message); }
+          const opt = await probeAndRequest("/api/optimization/dispatch", {
+            method: "POST",
+            body: JSON.stringify({
+              origin_hub: origin,
+              destination_hub: dest,
+              distance_km: distanceKm,
+              payload_kg: payloadKg,
+              priority,
+              deadline_minutes: deadlineMin,
+            }),
+          });
+          appState.lastOptimization = opt;
+          form.closest("dialog")?.close();
+          renderDeliveries();
+          showToast(opt.explanation);
+          return;
+        } catch (e) { showToast(`Preview failed: ${e.message}`); return; }
+      }
+      if (window.VoltRouteOptimizer) {
+        const opt = window.VoltRouteOptimizer.selectOptimalVehicleFallback(
+          appState.vehicles,
+          { origin_hub: origin, destination_hub: dest, distance_km: distanceKm, payload_kg: payloadKg, priority, deadline_minutes: deadlineMin },
+          7.35, "moderate", 37.5
+        );
+        appState.lastOptimization = opt;
+        form.closest("dialog")?.close();
+        renderDeliveries();
+        showToast(opt.explanation);
+      }
+    });
+
+    // Interactive ML Playground Form (analytics.html)
+    document.getElementById("ml-playground-form")?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const fd = new FormData(event.target);
+      const vModel = String(fd.get("vehicleModel") || "Tata Ace EV");
+      const specs = {
+        "Tata Ace EV": { cap: 21.3, maxP: 600, eff: 0.165 },
+        "Euler HiLoad EV": { cap: 13.0, maxP: 688, eff: 0.115 },
+        "Mahindra Treo Zor": { cap: 7.37, maxP: 550, eff: 0.088 },
+        "Switch IeV4": { cap: 32.2, maxP: 1750, eff: 0.245 },
+        "Tata Ultra T.7 EV": { cap: 62.5, maxP: 3500, eff: 0.440 },
+      }[vModel] || { cap: 21.3, maxP: 600, eff: 0.165 };
+      const dist = Number(fd.get("distanceKm") || 18.5);
+      const payload = Math.min(specs.maxP, Number(fd.get("payloadKg") || 420));
+      const soc = Number(fd.get("socPct") || 76);
+      const temp = Number(fd.get("tempC") || 39);
+      const traffic = String(fd.get("traffic") || "moderate");
+      const mult = { low: 1.0, moderate: 1.14, heavy: 1.32, severe: 1.54 }[traffic] || 1.14;
+      const outEl = document.getElementById("ml-play-result");
+
+      if (appState.online) {
+        try {
+          const eRes = await probeAndRequest("/api/ml/predict-energy", {
+            method: "POST",
+            body: JSON.stringify({
+              distance_km: dist, vehicle_model: vModel, battery_capacity_kwh: specs.cap,
+              current_soc_pct: soc, payload_kg: payload, max_payload_kg: specs.maxP,
+              avg_speed_kmph: 32.0, traffic_condition: traffic, road_gradient_pct: 0.5,
+              temperature_c: temp, vehicle_efficiency_kwh_per_km: specs.eff,
+            }),
+          });
+          const [socRes, etaRes] = await Promise.all([
+            probeAndRequest("/api/ml/predict-soc", {
+              method: "POST",
+              body: JSON.stringify({
+                initial_soc_pct: soc, battery_capacity_kwh: specs.cap, distance_km: dist,
+                predicted_energy_kwh: eRes.predicted_energy_kwh, vehicle_efficiency_kwh_per_km: specs.eff,
+                payload_kg: payload, traffic_multiplier: mult, charging_energy_kwh: 0.0,
+              }),
+            }),
+            probeAndRequest("/api/ml/predict-eta", {
+              method: "POST",
+              body: JSON.stringify({
+                distance_km: dist, avg_speed_kmph: 32.0, traffic_condition: traffic,
+                delivery_priority: "normal", vehicle_model: vModel, hour_of_day: 13, stop_duration_min: 10.0,
+              }),
+            }),
+          ]);
+          if (outEl) {
+            outEl.textContent = `ML Prediction: ${eRes.predicted_energy_kwh} kWh (physics ${eRes.physics_baseline_kwh} kWh) · Final SoC ${socRes.predicted_final_soc_pct}% · ETA ${etaRes.predicted_eta_min} min · Latency ${eRes.latency_ms} ms`;
+          }
+          appState.summary = await probeAndRequest("/api/analytics/summary");
+          renderAnalytics();
+          return;
+        } catch (e) {
+          if (outEl) outEl.textContent = `ML error: ${e.message}`;
+          return;
+        }
+      }
+      if (window.VoltRouteOptimizer && outEl) {
+        const pe = window.VoltRouteOptimizer.physicsEnergyEstimateKwh(dist, specs.eff, payload, specs.maxP, traffic, temp);
+        const ps = window.VoltRouteOptimizer.physicsFinalSocPct(soc, specs.cap, pe, 0);
+        const pt = window.VoltRouteOptimizer.physicsEtaMinutes(dist, 32, traffic, "normal");
+        outEl.textContent = `Physics Fallback Prediction: ${pe} kWh · Final SoC ${ps}% · ETA ${pt} min`;
       }
     });
 
@@ -1246,7 +1517,19 @@
           return;
         } catch (e) { showToast(`Registration failed: ${e.message}`); return; }
       }
-      showToast("FastAPI offline: connect backend to persist new vehicle registration.");
+      const catalog = { "Tata Ace EV": [21.3, 600, 0.165], "Euler HiLoad EV": [13.0, 688, 0.115], "Mahindra Treo Zor": [7.37, 550, 0.088], "Switch IeV4": [32.2, 1750, 0.245], "Tata Ultra T.7 EV": [62.5, 3500, 0.44] }[body.vehicle_model] || [21.3, 600, 0.165];
+      appState.vehicles.push({
+        id: Date.now(), ...body, status: body.soc_pct < 20 ? "rescue-needed" : "idle",
+        lat: 21.0583, lng: 79.0264, battery_capacity_kwh: catalog[0], max_payload_kg: catalog[1], efficiency_kwh_per_km: catalog[2],
+        predicted_range_km: Number((((Math.max(0, body.soc_pct - 20) / 100) * catalog[0]) / (catalog[2] * 1.12)).toFixed(1)),
+        degradation_risk_score: body.soh_pct < 85 ? 0.62 : 0.18, degradation_risk_category: body.soh_pct < 85 ? "high" : "low",
+        assigned_route: `Standby at ${body.hub}`,
+      });
+      saveOfflineState();
+      event.target.closest("dialog")?.close();
+      event.target.reset();
+      renderActivePage();
+      showToast(`Physics Fallback registered ${body.code} locally.`);
     });
 
     // Schedule Charging Session Form
@@ -1268,6 +1551,15 @@
           return;
         } catch (e) { showToast(`Scheduling failed: ${e.message}`); return; }
       }
+      appState.sessions.unshift({
+        id: Date.now(), vehicle_code: body.vehicle_code, station_code: body.station_code, hub: "MIHAN",
+        bay_label: "LOCAL-BAY", port_type: "DC Fast", status: "scheduled", start_hour: body.start_hour,
+        target_soc_pct: body.target_soc_pct, planned_energy_kwh: 8.5, estimated_cost_inr: 46.0, solar_share_pct: 60, rationale: "Physics Fallback session",
+      });
+      saveOfflineState();
+      event.target.closest("dialog")?.close();
+      renderActivePage();
+      showToast(`Physics Fallback scheduled ${body.vehicle_code}.`);
     });
 
     // Maintenance Work Order Form
@@ -1290,6 +1582,11 @@
           return;
         } catch (e) { showToast(`Ticket error: ${e.message}`); return; }
       }
+      appState.tickets.unshift({ id: Date.now(), vehicle_code: body.vehicle_code, vehicle_model: "Commercial EV", ...body, status: "open" });
+      saveOfflineState();
+      event.target.closest("dialog")?.close();
+      renderActivePage();
+      showToast(`Physics Fallback created work order for ${body.vehicle_code}.`);
     });
 
     // CSV / JSON Exports + PDF Print

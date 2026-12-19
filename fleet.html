@@ -175,15 +175,15 @@
       <h1 id="add-veh-title">Add EV to Fleet</h1>
       <button class="btn btn-ghost btn-sm" type="button" data-close-dialog>Close</button>
     </div>
-    <form id="add-vehicle-form">
+    <form id="add-vehicle-form" autocomplete="off">
       <div class="vf-dialog-body vf-form-grid">
         <div class="vf-field">
           <label for="veh-id">Vehicle Code <span aria-hidden="true">*</span></label>
-          <input class="vf-input" id="veh-id" name="code" type="text" placeholder="EV-NGP-11" required autofocus>
+          <input class="vf-input" id="veh-id" name="code" type="text" placeholder="EV-NGP-11" autocomplete="off" required autofocus>
         </div>
         <div class="vf-field">
           <label for="veh-name">Display Name</label>
-          <input class="vf-input" id="veh-name" name="name" type="text" placeholder="MIHAN Rapid Van" required>
+          <input class="vf-input" id="veh-name" name="name" type="text" placeholder="MIHAN Rapid Van" autocomplete="off" required>
         </div>
         <div class="vf-field">
           <label for="veh-model">Commercial Model</label>
@@ -220,6 +220,22 @@
         <button class="btn btn-primary" type="submit">Add Vehicle</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="dialog-battery-risk" class="vf-dialog" closedby="any" aria-labelledby="risk-dlg-title">
+    <div class="vf-dialog-head">
+      <h1 id="risk-dlg-title">Battery Degradation Risk Diagnostic</h1>
+      <button class="btn btn-ghost btn-sm" type="button" data-close-dialog>Close</button>
+    </div>
+    <div class="vf-dialog-body">
+      <p><strong id="risk-dlg-veh">EV-NGP-10</strong> · Score: <strong id="risk-dlg-score">--</strong> · Tier: <span id="risk-dlg-cat" class="status-badge badge-warning">--</span></p>
+      <p class="disclosure-note" id="risk-dlg-disclaimer" style="margin-block:0.5rem 0.875rem;">Estimated operational stress risk only; not a laboratory EIS/cell Remaining Useful Life diagnostic.</p>
+      <h2 style="font-size:0.875rem;margin:0 0 0.5rem;">Contributing Stress Factors</h2>
+      <ul id="risk-dlg-factors" style="margin:0;padding-inline-start:1.125rem;display:grid;gap:0.375rem;font-size:0.875rem;"></ul>
+    </div>
+    <div class="vf-dialog-actions">
+      <button class="btn btn-primary" type="button" data-close-dialog>Close</button>
+    </div>
   </dialog>
 </body>
 </html>

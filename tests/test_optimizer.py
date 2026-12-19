@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from database.models import Delivery, SimulationState, Vehicle
+from database.models import ChargingSession, Delivery, SimulationState, Vehicle
 from services.optimizer import evaluate_vehicle_candidate, optimize_charging_schedule, optimize_delivery_assignment
 
 
@@ -69,3 +69,6 @@ def test_charging_scheduler_produces_solar_aligned_sessions(test_db_session):
     assert len(plan["hourly_forecast_12h"]) == 12
     assert len(plan["scheduled_sessions"]) >= 1
     assert "IST" in plan["recommended_window_hour"]
+    count_after_first = db.query(ChargingSession).count()
+    optimize_charging_schedule(db)
+    assert db.query(ChargingSession).count() == count_after_first

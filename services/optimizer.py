@@ -266,11 +266,10 @@ def optimize_pending_deliveries(db: Session) -> List[Dict[str, Any]]:
     return results
 
 
-def optimize_charging_schedule(db: Session) -> Dict[str, Any]:
-    """Use Charging Demand Forecast + MSEDCL tariffs + Nagpur PV solar + charger limits to schedule EV charging."""
+def forecast_charging_12h(db: Session) -> Dict[str, Any]:
+    """Read-only 12-hour ML Charging Demand Forecast aligned with solar and MSEDCL ToD tariffs."""
     sim_state = db.query(SimulationState).first() or SimulationState(id=1)
     vehicles = db.query(Vehicle).order_by(Vehicle.soc_pct.asc()).all()
-    stations = db.query(ChargingStation).order_by(ChargingStation.id).all()
 
     sim_hour = int(sim_state.sim_hour)
     avg_soc = sum(v.soc_pct for v in vehicles) / max(1, len(vehicles))
@@ -291,7 +290,6 @@ def optimize_charging_schedule(db: Session) -> Dict[str, Any]:
         electricity_tariff_inr_per_kwh=tariff,
     )
 
-    # Recommend solar/off-peak best window within next 12 hours
     best_slot_hour = sim_hour
     best_slot_score = float("inf")
     hourly_forecast = []
@@ -310,7 +308,6 @@ def optimize_charging_schedule(db: Session) -> Dict[str, Any]:
             solar_generation_kw=h_sol,
             electricity_tariff_inr_per_kwh=h_tariff,
         )
-        # Minimize net grid tariff + peak congestion
         slot_cost_index = h_tariff - min(2.4, h_sol / 85.0) + (f["predicted_charging_load_kw"] / 250.0)
         if slot_cost_index < best_slot_score:
             best_slot_score = slot_cost_index
@@ -326,12 +323,38 @@ def optimize_charging_schedule(db: Session) -> Dict[str, Any]:
             }
         )
 
-    # Clear unstarted scheduled sessions and generate clean constraint-checked plan
+    return {
+        "sim_hour": sim_hour,
+        "current_forecast": demand_forecast,
+        "recommended_window_hour": f"{best_slot_hour:02d}:00 IST",
+        "best_slot_hour": best_slot_hour,
+        "hourly_forecast_12h": hourly_forecast,
+    }
+
+
+def optimize_charging_schedule(db: Session) -> Dict[str, Any]:
+    """Use Charging Demand Forecast + MSEDCL tariffs + Nagpur PV solar + charger limits to schedule EV charging."""
+    sim_state = db.query(SimulationState).first() or SimulationState(id=1)
+    vehicles = db.query(Vehicle).order_by(Vehicle.soc_pct.asc()).all()
+    stations = db.query(ChargingStation).order_by(ChargingStation.id).all()
+    fc = forecast_charging_12h(db)
+    sim_hour = int(fc["sim_hour"])
+    best_slot_hour = int(fc["best_slot_hour"])
+    demand_forecast = fc["current_forecast"]
+    hourly_forecast = fc["hourly_forecast_12h"]
+
+    # Clear unstarted scheduled sessions and deduplicate active charging EVs
     db.query(ChargingSession).filter(ChargingSession.status.in_(["scheduled", "curtailed"])).delete()
+    already_charging_vids = {
+        row[0] for row in db.query(ChargingSession.vehicle_id).filter(ChargingSession.status == "charging").all()
+    }
 
     created_sessions = []
     online_stations = [s for s in stations if s.status == "online" and s.available_ports > 0]
-    needy_vehicles = [v for v in vehicles if v.soc_pct < 76.0 and v.status != "maintenance"]
+    needy_vehicles = [
+        v for v in vehicles
+        if v.soc_pct < 76.0 and v.status != "maintenance" and v.id not in already_charging_vids
+    ]
 
     for v in needy_vehicles:
         is_critical = v.soc_pct < 25.0

@@ -125,6 +125,61 @@
         <article class="panel" style="margin-block-end:1.25rem;">
           <div class="panel-head">
             <div>
+              <h2>Live ML Inference Playground (Energy · SoC · ETA)</h2>
+              <p>Test real trained scikit-learn models vs physics baseline on custom Nagpur route inputs</p>
+            </div>
+            <span class="status-badge badge-charging" id="ml-play-badge">Interactive Inference</span>
+          </div>
+          <div class="panel-body">
+            <form id="ml-playground-form" autocomplete="off">
+              <div class="vf-form-grid">
+                <div class="vf-field">
+                  <label for="play-model">Vehicle Model</label>
+                  <select class="vf-select" id="play-model" name="vehicleModel">
+                    <option value="Tata Ace EV">Tata Ace EV (21.3 kWh)</option>
+                    <option value="Euler HiLoad EV">Euler HiLoad EV (13.0 kWh)</option>
+                    <option value="Mahindra Treo Zor">Mahindra Treo Zor (7.37 kWh)</option>
+                    <option value="Switch IeV4">Switch IeV4 (32.2 kWh)</option>
+                    <option value="Tata Ultra T.7 EV">Tata Ultra T.7 EV (62.5 kWh)</option>
+                  </select>
+                </div>
+                <div class="vf-field">
+                  <label for="play-dist">Route Distance (km)</label>
+                  <input class="vf-input" id="play-dist" name="distanceKm" type="number" step="0.5" min="1" max="150" value="18.5" required>
+                </div>
+                <div class="vf-field">
+                  <label for="play-payload">Payload (kg)</label>
+                  <input class="vf-input" id="play-payload" name="payloadKg" type="number" min="10" max="3500" value="420" required>
+                </div>
+                <div class="vf-field">
+                  <label for="play-soc">Current SoC (%)</label>
+                  <input class="vf-input" id="play-soc" name="socPct" type="number" min="5" max="100" value="76" required>
+                </div>
+                <div class="vf-field">
+                  <label for="play-temp">Nagpur Ambient (C)</label>
+                  <input class="vf-input" id="play-temp" name="tempC" type="number" min="10" max="52" value="39" required>
+                </div>
+                <div class="vf-field">
+                  <label for="play-traffic">Traffic Condition</label>
+                  <select class="vf-select" id="play-traffic" name="traffic">
+                    <option value="low">low</option>
+                    <option value="moderate" selected>moderate</option>
+                    <option value="heavy">heavy</option>
+                    <option value="severe">severe</option>
+                  </select>
+                </div>
+              </div>
+              <div style="margin-block-start:0.875rem;display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem;">
+                <button class="btn btn-primary btn-sm" type="submit">Run Live ML Inference</button>
+                <span id="ml-play-result" class="disclosure-note" role="status" aria-live="polite" style="margin:0;">Adjust parameters and run live ML prediction.</span>
+              </div>
+            </form>
+          </div>
+        </article>
+
+        <article class="panel" style="margin-block-end:1.25rem;">
+          <div class="panel-head">
+            <div>
               <h2>ML Model Evaluation &amp; Live Drift Monitoring</h2>
               <p>Verified held-out test metrics from trained models, sample sizes, inference latency, and drift flags</p>
             </div>
