@@ -3,44 +3,180 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Maintenance | VoltFleet</title>
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("voltfleet-color-scheme")??"light dark";}catch{}</script>
+  <meta name="text-scale" content="scale">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <title>Maintenance — VoltFleet Operations</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
 </head>
-<body>
+<body data-page="maintenance">
+  <a class="skip-link visually-hidden" href="#main-content">Skip to main content</a>
+
   <div class="app-shell">
-    <aside class="sidebar" aria-label="Main navigation">
-      <a class="brand" href="file.html" aria-label="VoltFleet home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M17.9 3.8 7.2 17.1h7.1l-.5 11.1 11-14h-7.1l.2-10.4Z" fill="currentColor"/></svg></span><span>volt<span class="brand-light">fleet</span></span></a>
-      <div class="workspace-switcher"><span class="workspace-icon">N</span><span class="workspace-copy"><strong>Northstar Logistics</strong><small>Operations workspace</small></span><span class="chevron">⌄</span></div>
-      <p class="nav-label">WORKSPACE</p><nav class="nav-links">
-        <a class="nav-link" href="file.html"><span class="nav-icon">◫</span>Overview</a><a class="nav-link" href="fleet.html"><span class="nav-icon">▣</span>Fleet</a><a class="nav-link" href="deliveries.html"><span class="nav-icon">⇢</span>Delivery planning</a><a class="nav-link" href="charging.html"><span class="nav-icon">ϟ</span>Charging</a><a class="nav-link" href="analytics.html"><span class="nav-icon">▥</span>Analytics</a>
-      </nav><p class="nav-label nav-label-spaced">MANAGEMENT</p><nav class="nav-links">
-        <a class="nav-link" href="stations.html"><span class="nav-icon">⌖</span>Stations</a><a class="nav-link active" href="maintenance.html" aria-current="page"><span class="nav-icon">⚙</span>Maintenance</a><a class="nav-link" href="reports.html"><span class="nav-icon">▤</span>Reports</a>
-      </nav><div class="sidebar-bottom"><div class="help-card"><span class="help-mark">?</span><strong>Need a hand?</strong><p>Visit the operations guide for tips and answers.</p><a href="maintenance.html">Open help center <span>↗</span></a></div><a class="profile" href="fleet.html"><span class="avatar">JD</span><span class="profile-copy"><strong>Jordan Davis</strong><small>Fleet manager</small></span><span class="profile-menu">···</span></a></div>
-    </aside>
-    <main class="main-content">
-      <header class="topbar"><div class="breadcrumbs"><a href="file.html">Workspace</a><span class="crumb-divider">/</span><strong>Maintenance</strong></div><div class="topbar-actions"><span class="live-status"><span class="live-dot"></span>Live data</span><a class="icon-button notification-button" href="reports.html" aria-label="Notifications">♧<i></i></a><span class="topbar-date">Tuesday, June 18, 2024</span></div></header>
-      <div class="page-content section-page">
-        <section class="page-heading"><div><p class="eyebrow">VEHICLE & STATION CARE</p><h1>Maintenance</h1><p class="heading-subtitle">Keep vehicles and charging infrastructure reliable with timely service.</p></div><div class="heading-actions"><a class="button button-secondary" href="fleet.html">View fleet</a><a class="button button-primary" href="reports.html"><span class="button-symbol">＋</span> Create service report</a></div></section>
-        <section class="metric-grid" aria-label="Maintenance statistics">
-          <article class="metric-card"><div class="metric-top"><span class="metric-label">Open work orders</span><span class="metric-icon icon-amber">⚙</span></div><div class="metric-value">3</div><div class="metric-note">1 needs attention today</div></article>
-          <article class="metric-card"><div class="metric-top"><span class="metric-label">Vehicles in service</span><span class="metric-icon icon-blue">▣</span></div><div class="metric-value">2</div><div class="metric-note">Out of 48 total vehicles</div></article>
-          <article class="metric-card"><div class="metric-top"><span class="metric-label">Station issues</span><span class="metric-icon icon-purple">ϟ</span></div><div class="metric-value">1</div><div class="metric-note">Depot B · Port 06</div></article>
-          <article class="metric-card"><div class="metric-top"><span class="metric-label">Fleet availability</span><span class="metric-icon icon-green">✓</span></div><div class="metric-value">95.8<span class="metric-unit">%</span></div><div class="metric-note">Within operational target</div></article>
-        </section>
-        <article class="panel section-panel"><div class="panel-heading"><div><h2>Service queue</h2><p>Upcoming inspections and active maintenance tasks</p></div><a class="text-link" href="reports.html">Service history →</a></div>
-          <div class="table-wrap section-table"><table><thead><tr><th>ITEM</th><th>TYPE</th><th>ISSUE / SERVICE</th><th>DUE</th><th>ASSIGNEE</th><th>PRIORITY</th></tr></thead><tbody>
-            <tr><td><strong>EV-193</strong><small class="route-sub">Mercedes eSprinter</small></td><td>Vehicle</td><td>Scheduled battery inspection</td><td>Today</td><td>Depot team</td><td><span class="table-status status-offline"><i></i>High</span></td></tr>
-            <tr><td><strong>Depot B · Port 06</strong><small class="route-sub">West service depot</small></td><td>Charger</td><td>Communication fault</td><td>Today</td><td>Electrical team</td><td><span class="table-status status-offline"><i></i>High</span></td></tr>
-            <tr><td><strong>EV-042</strong><small class="route-sub">Ford E-Transit</small></td><td>Vehicle</td><td>Tire rotation</td><td>Jun 20</td><td>Depot team</td><td><span class="table-status status-charging"><i></i>Normal</span></td></tr>
-            <tr><td><strong>EV-116</strong><small class="route-sub">Rivian EDV 500</small></td><td>Vehicle</td><td>Routine 20,000-mile service</td><td>Jun 24</td><td>Service partner</td><td><span class="table-status status-ready"><i></i>Scheduled</span></td></tr>
-          </tbody></table></div><div class="table-footer"><span>Showing <strong>4</strong> maintenance items</span><a href="stations.html">Check station status →</a></div>
-        </article>
-        <div class="section-link-row"><a href="fleet.html">Review vehicle battery health →</a><a href="stations.html">Manage charging infrastructure →</a></div>
+    <aside class="sidebar" id="app-sidebar" aria-label="Workspace navigation">
+      <div class="sidebar-scroller">
+        <div class="sidebar-sheet">
+          <div class="sidebar-head">
+            <a class="brand" href="index.html" aria-label="VoltFleet public site">
+              <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg></span>
+              <span>volt<span class="brand-accent">fleet</span></span>
+            </a>
+            <button id="drawer-close" class="btn btn-ghost drawer-close" type="button" aria-label="Close navigation menu" autofocus>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div class="depot-control">
+            <label for="depot-filter">Active Depot Scope</label>
+            <select id="depot-filter">
+              <option value="all">All Depots (3)</option>
+              <option value="Depot A">Depot A — Central</option>
+              <option value="Depot B">Depot B — West</option>
+              <option value="Depot C">Depot C — Airport</option>
+            </select>
+          </div>
+          <p class="nav-section-label">Operations</p>
+          <nav aria-label="Operations">
+            <ul class="nav-list">
+              <li><a class="nav-link" href="file.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span>Overview</span></a></li>
+              <li><a class="nav-link" href="fleet.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg><span>Fleet</span></a></li>
+              <li><a class="nav-link" href="deliveries.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg><span>Delivery Planning</span></a></li>
+              <li><a class="nav-link" href="charging.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg><span>Charging</span></a></li>
+              <li><a class="nav-link" href="analytics.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg><span>Analytics</span></a></li>
+            </ul>
+          </nav>
+          <p class="nav-section-label">Infrastructure</p>
+          <nav aria-label="Infrastructure">
+            <ul class="nav-list">
+              <li><a class="nav-link" href="stations.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>Stations</span></a></li>
+              <li><a class="nav-link" href="maintenance.html" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/></svg><span>Maintenance</span></a></li>
+              <li><a class="nav-link" href="reports.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8M16 13H8M16 17H8"/></svg><span>Reports</span></a></li>
+            </ul>
+          </nav>
+          <div class="sidebar-footer">
+            <div class="sidebar-util-card">
+              <strong>Northstar Logistics</strong>
+              <p>Changes save locally in this browser across all workspace views.</p>
+              <div class="sidebar-links-row"><a href="index.html">Public site</a><button type="button" data-reset-demo>Reset demo data</button></div>
+            </div>
+            <div class="profile-row"><span class="avatar" aria-hidden="true">JD</span><div class="profile-meta"><strong>Jordan Davis</strong><small>Fleet Manager</small></div></div>
+          </div>
+        </div>
       </div>
-    </main>
+    </aside>
+
+    <div class="main-content" id="main-workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="drawer-open" class="btn btn-secondary btn-sm drawer-open-btn" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="app-sidebar">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            <span>Menu</span>
+          </button>
+          <div class="breadcrumbs"><a href="file.html">Workspace</a><span aria-hidden="true">/</span><strong>Maintenance</strong></div>
+        </div>
+        <div class="topbar-actions">
+          <span class="topbar-date" data-current-date></span>
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch theme">
+            <svg class="theme-icon-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            <svg class="theme-icon-sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </button>
+          <button class="icon-btn" type="button" popovertarget="notifications-popover" aria-label="View alerts">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span id="notif-dot" class="notif-dot"></span>
+          </button>
+        </div>
+        <div id="notifications-popover" class="notif-popover" popover="auto">
+          <div class="notif-head"><span>Operational Alerts</span><button class="btn btn-ghost btn-sm" type="button" popovertarget="notifications-popover" popovertargetaction="hide">Close</button></div>
+          <ul id="notifications-list" class="notif-list"></ul>
+        </div>
+      </header>
+
+      <main id="main-content" class="page-body" tabindex="-1">
+        <section class="page-header">
+          <div>
+            <p class="page-kicker">Vehicle &amp; Station Care</p>
+            <h1>Maintenance Queue</h1>
+            <p class="page-subtitle">Log inspections, resolve charger hardware faults, and track fleet availability.</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-secondary" type="button" data-export="maintenance" data-format="csv">Export CSV</button>
+            <button class="btn btn-primary" type="button" data-open-dialog="dialog-add-maint">Create Work Order</button>
+          </div>
+        </section>
+
+        <section class="kpi-grid" aria-label="Maintenance statistics">
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Open Work Orders</span></div><div class="kpi-value num" id="mt-open">4</div><div class="kpi-meta">Active inspections &amp; repairs</div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Vehicle Tasks</span></div><div class="kpi-value num" id="mt-vehicles">3</div><div class="kpi-meta">Scheduled EV maintenance</div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Charger Faults</span></div><div class="kpi-value num" id="mt-chargers">1</div><div class="kpi-meta">Open depot port tickets</div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Fleet Availability</span></div><div class="kpi-value num" id="mt-avail">87.5%</div><div class="kpi-meta">Operational fleet share</div></article>
+        </section>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div><h2>Service Queue</h2><p>Filter by priority or mark completed work orders resolved</p></div>
+            <a class="panel-link" href="stations.html">Station status</a>
+          </div>
+          <div class="table-toolbar">
+            <div id="maint-filters" class="filter-pills" data-filter-group role="group" aria-label="Filter maintenance queue">
+              <button class="pill-btn" type="button" data-filter="all" aria-pressed="true">All</button>
+              <button class="pill-btn" type="button" data-filter="High" aria-pressed="false">High</button>
+              <button class="pill-btn" type="button" data-filter="Normal" aria-pressed="false">Normal</button>
+              <button class="pill-btn" type="button" data-filter="Scheduled" aria-pressed="false">Scheduled</button>
+              <button class="pill-btn" type="button" data-filter="Resolved" aria-pressed="false">Resolved</button>
+            </div>
+            <span id="maint-sort-status" class="visually-hidden" role="status"></span>
+          </div>
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="maint-caption">
+            <table id="maintenance-table" class="vf-table">
+              <caption id="maint-caption" class="visually-hidden">Open and resolved fleet maintenance work orders</caption>
+              <thead>
+                <tr>
+                  <th scope="col" data-type="text"><button type="button" commandfor="maintenance-table" command="--sort" aria-description="Sortable"><span>Item</span><svg class="sort-indicator" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button></th>
+                  <th scope="col" data-type="text"><button type="button" commandfor="maintenance-table" command="--sort" aria-description="Sortable"><span>Type</span><svg class="sort-indicator" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button></th>
+                  <th scope="col" data-type="text"><button type="button" commandfor="maintenance-table" command="--sort" aria-description="Sortable"><span>Issue / Service</span><svg class="sort-indicator" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button></th>
+                  <th scope="col" data-type="text"><button type="button" commandfor="maintenance-table" command="--sort" aria-description="Sortable"><span>Due</span><svg class="sort-indicator" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button></th>
+                  <th scope="col" data-type="text"><button type="button" commandfor="maintenance-table" command="--sort" aria-description="Sortable"><span>Assignee</span><svg class="sort-indicator" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button></th>
+                  <th scope="col" data-type="text"><button type="button" commandfor="maintenance-table" command="--sort" aria-description="Sortable"><span>Status</span><svg class="sort-indicator" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button></th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody id="maintenance-tbody"></tbody>
+            </table>
+          </div>
+          <div class="panel-foot">
+            <span id="maint-count-label">Showing work orders</span>
+            <a class="panel-link" href="fleet.html">Review fleet readiness</a>
+          </div>
+        </article>
+      </main>
+    </div>
   </div>
+
+  <dialog id="dialog-add-maint" class="vf-dialog" closedby="any" aria-labelledby="add-maint-title">
+    <div class="vf-dialog-head">
+      <h1 id="add-maint-title">Create Work Order</h1>
+      <button class="btn btn-ghost btn-sm" type="button" data-close-dialog>Close</button>
+    </div>
+    <form id="add-maint-form">
+      <div class="vf-dialog-body vf-form-grid">
+        <div class="vf-field"><label for="mt-item">Vehicle or Port ID <span aria-hidden="true">*</span></label><input class="vf-input" id="mt-item" name="item" type="text" placeholder="EV-118" required autofocus></div>
+        <div class="vf-field"><label for="mt-type">Category</label><select class="vf-select" id="mt-type" name="type"><option>Vehicle</option><option>Charger</option></select></div>
+        <div class="vf-field"><label for="mt-depot">Depot</label><select class="vf-select" id="mt-depot" name="depot"><option>Depot A</option><option>Depot B</option><option>Depot C</option></select></div>
+        <div class="vf-field"><label for="mt-priority">Priority</label><select class="vf-select" id="mt-priority" name="priority"><option>High</option><option>Normal</option><option>Scheduled</option></select></div>
+        <div class="vf-field"><label for="mt-due">Due</label><input class="vf-input" id="mt-due" name="due" type="text" value="Today"></div>
+        <div class="vf-field"><label for="mt-assignee">Assignee</label><input class="vf-input" id="mt-assignee" name="assignee" type="text" value="Depot team"></div>
+        <div class="vf-field full"><label for="mt-issue">Issue or Service Description <span aria-hidden="true">*</span></label><input class="vf-input" id="mt-issue" name="issue" type="text" placeholder="Inspect DC fast-charge port latch" required></div>
+      </div>
+      <div class="vf-dialog-actions">
+        <button class="btn btn-secondary" type="button" data-close-dialog>Cancel</button>
+        <button class="btn btn-primary" type="submit">Create Work Order</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

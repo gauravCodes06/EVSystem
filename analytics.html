@@ -3,40 +3,162 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Analytics | VoltFleet</title>
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("voltfleet-color-scheme")??"light dark";}catch{}</script>
+  <meta name="text-scale" content="scale">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <title>Analytics — VoltFleet Operations</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
 </head>
-<body>
+<body data-page="analytics">
+  <a class="skip-link visually-hidden" href="#main-content">Skip to main content</a>
+
   <div class="app-shell">
-    <aside class="sidebar" aria-label="Main navigation">
-      <a class="brand" href="file.html" aria-label="VoltFleet home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M17.9 3.8 7.2 17.1h7.1l-.5 11.1 11-14h-7.1l.2-10.4Z" fill="currentColor"/></svg></span><span>volt<span class="brand-light">fleet</span></span></a>
-      <div class="workspace-switcher"><span class="workspace-icon">N</span><span class="workspace-copy"><strong>Northstar Logistics</strong><small>Operations workspace</small></span><span class="chevron">⌄</span></div>
-      <p class="nav-label">WORKSPACE</p><nav class="nav-links">
-        <a class="nav-link" href="file.html"><span class="nav-icon">◫</span>Overview</a><a class="nav-link" href="fleet.html"><span class="nav-icon">▣</span>Fleet</a><a class="nav-link" href="deliveries.html"><span class="nav-icon">⇢</span>Delivery planning</a><a class="nav-link" href="charging.html"><span class="nav-icon">ϟ</span>Charging</a><a class="nav-link active" href="analytics.html" aria-current="page"><span class="nav-icon">▥</span>Analytics</a>
-      </nav><p class="nav-label nav-label-spaced">MANAGEMENT</p><nav class="nav-links">
-        <a class="nav-link" href="stations.html"><span class="nav-icon">⌖</span>Stations</a><a class="nav-link" href="maintenance.html"><span class="nav-icon">⚙</span>Maintenance</a><a class="nav-link" href="reports.html"><span class="nav-icon">▤</span>Reports</a>
-      </nav><div class="sidebar-bottom"><div class="help-card"><span class="help-mark">?</span><strong>Need a hand?</strong><p>Visit the operations guide for tips and answers.</p><a href="maintenance.html">Open help center <span>↗</span></a></div><a class="profile" href="fleet.html"><span class="avatar">JD</span><span class="profile-copy"><strong>Jordan Davis</strong><small>Fleet manager</small></span><span class="profile-menu">···</span></a></div>
-    </aside>
-    <main class="main-content">
-      <header class="topbar"><div class="breadcrumbs"><a href="file.html">Workspace</a><span class="crumb-divider">/</span><strong>Analytics</strong></div><div class="topbar-actions"><span class="live-status"><span class="live-dot"></span>Live data</span><a class="icon-button notification-button" href="reports.html" aria-label="Notifications">♧<i></i></a><span class="topbar-date">Tuesday, June 18, 2024</span></div></header>
-      <div class="page-content section-page">
-        <section class="page-heading"><div><p class="eyebrow">FLEET PERFORMANCE</p><h1>Analytics</h1><p class="heading-subtitle">Understand energy use, charging efficiency, and battery utilization across your fleet.</p></div><div class="heading-actions"><a class="button button-secondary" href="reports.html"><span class="button-symbol">⇩</span> Export report</a><a class="button button-primary" href="deliveries.html">Review delivery plan</a></div></section>
-        <section class="metric-grid" aria-label="Performance statistics">
-          <article class="metric-card"><div class="metric-top"><span class="metric-label">Energy consumed</span><span class="metric-icon icon-blue">ϟ</span></div><div class="metric-value">8,942 <span class="metric-unit">kWh</span></div><div class="metric-foot"><span class="status-pill status-green">↓ 6.4%</span><span>vs. last week</span></div></article>
-          <article class="metric-card"><div class="metric-top"><span class="metric-label">Energy per mile</span><span class="metric-icon icon-green">⌖</span></div><div class="metric-value">1.28 <span class="metric-unit">kWh/mi</span></div><div class="metric-foot"><span class="status-pill status-green">↓ 3.1%</span><span>vs. last week</span></div></article>
-          <article class="metric-card"><div class="metric-top"><span class="metric-label">Charging efficiency</span><span class="metric-icon icon-purple">ϟ</span></div><div class="metric-value">91.3<span class="metric-unit">%</span></div><div class="metric-note">Fleet target: 90%</div></article>
-          <article class="metric-card"><div class="metric-top"><span class="metric-label">Battery utilization</span><span class="metric-icon icon-amber">♡</span></div><div class="metric-value">78.5<span class="metric-unit">%</span></div><div class="metric-note">Healthy operating range</div></article>
-        </section>
-        <section class="content-grid section-charts">
-          <article class="panel energy-panel"><div class="panel-heading"><div><h2>Weekly energy consumption</h2><p>Daily fleet usage compared with prior week</p></div><a class="select-button" href="reports.html">This week <span>⌄</span></a></div><div class="chart-summary"><div><strong>8,942 <span>kWh</span></strong><small><span class="trend-up">↓ 6.4%</span> compared to last week</small></div><div class="chart-legend"><span><i class="legend-current"></i>This week</span><span><i class="legend-previous"></i>Last week</span></div></div><div class="chart" role="img" aria-label="Weekly energy chart"><div class="chart-gridline line-one"><span>2,500</span></div><div class="chart-gridline line-two"><span>2,000</span></div><div class="chart-gridline line-three"><span>1,500</span></div><div class="chart-gridline line-four"><span>1,000</span></div><div class="chart-gridline line-five"><span>500</span></div><div class="chart-bars"><div class="chart-day"><div class="bar-pair"><i class="bar previous" style="height:73%"></i><i class="bar current" style="height:61%"></i></div><span>Mon</span></div><div class="chart-day"><div class="bar-pair"><i class="bar previous" style="height:65%"></i><i class="bar current" style="height:72%"></i></div><span>Tue</span></div><div class="chart-day"><div class="bar-pair"><i class="bar previous" style="height:82%"></i><i class="bar current" style="height:68%"></i></div><span>Wed</span></div><div class="chart-day"><div class="bar-pair"><i class="bar previous" style="height:74%"></i><i class="bar current" style="height:55%"></i></div><span>Thu</span></div><div class="chart-day"><div class="bar-pair"><i class="bar previous" style="height:90%"></i><i class="bar current" style="height:76%"></i></div><span>Fri</span></div><div class="chart-day"><div class="bar-pair"><i class="bar previous" style="height:57%"></i><i class="bar current" style="height:46%"></i></div><span>Sat</span></div><div class="chart-day"><div class="bar-pair"><i class="bar previous" style="height:42%"></i><i class="bar current" style="height:31%"></i></div><span>Sun</span></div></div></div></article>
-          <article class="panel"><div class="panel-heading"><div><h2>Optimization insights</h2><p>Suggested next steps</p></div><span class="sparkle">✳</span></div><div class="insight-card"><span class="recommendation-icon rec-green">↗</span><div><strong>Reduce route energy</strong><p>Review 3 routes with high energy use.</p><a href="deliveries.html">Open delivery planning →</a></div></div><div class="insight-card"><span class="recommendation-icon rec-blue">ϟ</span><div><strong>Shift charging off-peak</strong><p>Potential weekly savings of $128.</p><a href="charging.html">Review charge schedule →</a></div></div><div class="insight-card"><span class="recommendation-icon rec-amber">♡</span><div><strong>Battery performance</strong><p>Average fleet health remains strong.</p><a href="fleet.html">View fleet health →</a></div></div></article>
-        </section>
-        <div class="section-link-row"><a href="reports.html">Browse fleet reports →</a><a href="charging.html">View charging efficiency →</a></div>
+    <aside class="sidebar" id="app-sidebar" aria-label="Workspace navigation">
+      <div class="sidebar-scroller">
+        <div class="sidebar-sheet">
+          <div class="sidebar-head">
+            <a class="brand" href="index.html" aria-label="VoltFleet public site">
+              <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg></span>
+              <span>volt<span class="brand-accent">fleet</span></span>
+            </a>
+            <button id="drawer-close" class="btn btn-ghost drawer-close" type="button" aria-label="Close navigation menu" autofocus>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div class="depot-control">
+            <label for="depot-filter">Active Depot Scope</label>
+            <select id="depot-filter">
+              <option value="all">All Depots (3)</option>
+              <option value="Depot A">Depot A — Central</option>
+              <option value="Depot B">Depot B — West</option>
+              <option value="Depot C">Depot C — Airport</option>
+            </select>
+          </div>
+          <p class="nav-section-label">Operations</p>
+          <nav aria-label="Operations">
+            <ul class="nav-list">
+              <li><a class="nav-link" href="file.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span>Overview</span></a></li>
+              <li><a class="nav-link" href="fleet.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg><span>Fleet</span></a></li>
+              <li><a class="nav-link" href="deliveries.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg><span>Delivery Planning</span></a></li>
+              <li><a class="nav-link" href="charging.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg><span>Charging</span></a></li>
+              <li><a class="nav-link" href="analytics.html" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg><span>Analytics</span></a></li>
+            </ul>
+          </nav>
+          <p class="nav-section-label">Infrastructure</p>
+          <nav aria-label="Infrastructure">
+            <ul class="nav-list">
+              <li><a class="nav-link" href="stations.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>Stations</span></a></li>
+              <li><a class="nav-link" href="maintenance.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/></svg><span>Maintenance</span></a></li>
+              <li><a class="nav-link" href="reports.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8M16 13H8M16 17H8"/></svg><span>Reports</span></a></li>
+            </ul>
+          </nav>
+          <div class="sidebar-footer">
+            <div class="sidebar-util-card">
+              <strong>Northstar Logistics</strong>
+              <p>Changes save locally in this browser across all workspace views.</p>
+              <div class="sidebar-links-row"><a href="index.html">Public site</a><button type="button" data-reset-demo>Reset demo data</button></div>
+            </div>
+            <div class="profile-row"><span class="avatar" aria-hidden="true">JD</span><div class="profile-meta"><strong>Jordan Davis</strong><small>Fleet Manager</small></div></div>
+          </div>
+        </div>
       </div>
-    </main>
+    </aside>
+
+    <div class="main-content" id="main-workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="drawer-open" class="btn btn-secondary btn-sm drawer-open-btn" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="app-sidebar">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            <span>Menu</span>
+          </button>
+          <div class="breadcrumbs"><a href="file.html">Workspace</a><span aria-hidden="true">/</span><strong>Analytics</strong></div>
+        </div>
+        <div class="topbar-actions">
+          <span class="topbar-date" data-current-date></span>
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch theme">
+            <svg class="theme-icon-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            <svg class="theme-icon-sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </button>
+          <button class="icon-btn" type="button" popovertarget="notifications-popover" aria-label="View alerts">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span id="notif-dot" class="notif-dot"></span>
+          </button>
+        </div>
+        <div id="notifications-popover" class="notif-popover" popover="auto">
+          <div class="notif-head"><span>Operational Alerts</span><button class="btn btn-ghost btn-sm" type="button" popovertarget="notifications-popover" popovertargetaction="hide">Close</button></div>
+          <ul id="notifications-list" class="notif-list"></ul>
+        </div>
+      </header>
+
+      <main id="main-content" class="page-body" tabindex="-1">
+        <section class="page-header">
+          <div>
+            <p class="page-kicker">Fleet Performance</p>
+            <h1>Energy Analytics</h1>
+            <p class="page-subtitle">Compare energy consumption, off-peak charging share, and estimated CO2 avoided vs diesel baseline.</p>
+          </div>
+          <div class="page-actions">
+            <a class="btn btn-secondary" href="reports.html">All Reports</a>
+            <a class="btn btn-primary" href="deliveries.html">Review Routes</a>
+          </div>
+        </section>
+
+        <section class="kpi-grid" aria-label="Performance statistics">
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Energy Used (Week)</span></div><div class="kpi-value num">10,225 <span class="kpi-unit">kWh</span></div><div class="kpi-meta"><span class="status-badge badge-ready">-15.3% vs prior</span></div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Avg Energy / Mile</span></div><div class="kpi-value num">1.28 <span class="kpi-unit">kWh/mi</span></div><div class="kpi-meta">3.1% efficiency gain</div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Charging Efficiency</span></div><div class="kpi-value num">91.3%</div><div class="kpi-meta">Above 90% target</div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">CO2 Avoided</span></div><div class="kpi-value num">6,340 <span class="kpi-unit">kg</span></div><div class="kpi-meta">Compared to diesel fleet baseline</div></article>
+        </section>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div><h2>Consumption Comparison</h2><p>Toggle period to inspect daily consumption and baseline deltas</p></div>
+            <div id="analytics-range" class="filter-pills" data-filter-group role="group" aria-label="Analytics timeframe">
+              <button class="pill-btn" type="button" data-range="week" aria-pressed="true">This Week</button>
+              <button class="pill-btn" type="button" data-range="month" aria-pressed="false">30-Day Rollup</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="chart-summary">
+              <div class="chart-total num"><span id="analytics-chart-total">10,225</span> <span class="kpi-unit">kWh</span></div>
+              <div class="chart-legend">
+                <span class="legend-key"><span class="legend-swatch swatch-current"></span>Selected period</span>
+                <span class="legend-key"><span class="legend-swatch swatch-previous"></span>Prior baseline</span>
+              </div>
+            </div>
+            <div id="analytics-chart" class="bar-chart" role="img" aria-label="Energy consumption comparison chart"></div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div><h2>Daily Breakdown Table</h2><p>Exact tabular figures for the chart above</p></div>
+          </div>
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="analytics-table-caption">
+            <table class="vf-table">
+              <caption id="analytics-table-caption" class="visually-hidden">Daily energy usage, baseline comparison, off-peak share, and CO2 avoided</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Day</th>
+                  <th scope="col">Current</th>
+                  <th scope="col">Prior</th>
+                  <th scope="col">Delta</th>
+                  <th scope="col">Off-Peak Share</th>
+                  <th scope="col">CO2 Avoided</th>
+                </tr>
+              </thead>
+              <tbody id="analytics-tbody"></tbody>
+            </table>
+          </div>
+        </article>
+      </main>
+    </div>
   </div>
 </body>
 </html>

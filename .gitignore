@@ -1,0 +1,5 @@
+.env
+maps-config.js
+*.db
+__pycache__/
+.venv/
